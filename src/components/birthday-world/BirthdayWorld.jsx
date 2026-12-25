@@ -27,7 +27,7 @@ function NightMoon() {
   )
 }
 
-export default function BirthdayWorld({ mobile, welcomeStarted, onReady, onGiftSelect, onBalloonKiss }) {
+export default function BirthdayWorld({ mobile, welcomeStarted, onReady, onGiftSelect, onBalloonKiss, onCakeClick }) {
   const width = useThree((state) => state.size.width)
   const height = useThree((state) => state.size.height)
   const profile = useMemo(() => getResponsiveCameraProfile(width, height), [width, height])
@@ -56,7 +56,7 @@ export default function BirthdayWorld({ mobile, welcomeStarted, onReady, onGiftS
         <DecoratedBridge mobile={mobile} />
         <SerialLightTunnel mobile={mobile} />
         <TunnelPhotoCards mobile={mobile} windUniforms={windUniforms} />
-        <CelebrationArea mobile={mobile} welcomeStarted={welcomeStarted} windUniforms={windUniforms} onGiftSelect={onGiftSelect} onBalloonKiss={onBalloonKiss} />
+        <CelebrationArea mobile={mobile} welcomeStarted={welcomeStarted} windUniforms={windUniforms} onGiftSelect={onGiftSelect} onBalloonKiss={onBalloonKiss} onCakeClick={onCakeClick} />
         <PetalRain mobile={mobile} welcomeStarted={welcomeStarted} windUniforms={windUniforms} />
         <Fireflies mobile={mobile} />
       </group>

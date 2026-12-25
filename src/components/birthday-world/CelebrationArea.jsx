@@ -205,10 +205,12 @@ function NeonHappyBirthdaySign({ mobile }) {
   )
 }
 
-function CustomBirthdayCake({ mobile }) {
+function CustomBirthdayCake({ mobile, onCakeClick }) {
   const { scene } = useGLTF(CAKE_MODEL_URL)
   const flamesRef = useRef([])
   const flameLightRef = useRef(null)
+  const wrapRef = useRef(null)
+  const hoveredRef = useRef(false)
 
   const { cakeObj, offset, scale } = useMemo(() => {
     const cloned = scene.clone(true)
@@ -283,10 +285,34 @@ function CustomBirthdayCake({ mobile }) {
     if (flameLightRef.current) {
       flameLightRef.current.intensity = 2.4 + Math.sin(t * 14) * 0.25
     }
+    if (wrapRef.current) {
+      const targetS = hoveredRef.current ? 1.05 : 1
+      wrapRef.current.scale.setScalar(THREE.MathUtils.lerp(wrapRef.current.scale.x, targetS, 0.14))
+    }
   })
 
+  const handleCakeClick = (event) => {
+    event.stopPropagation()
+    if (performance.now() < scrollState.suppressFrameClickUntil) return
+    document.body.style.cursor = ''
+    onCakeClick?.()
+  }
+
   return (
-    <group position={[0, 0.205, 0]}>
+    <group
+      ref={wrapRef}
+      position={[0, 0.205, 0]}
+      onClick={handleCakeClick}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        hoveredRef.current = true
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        hoveredRef.current = false
+        document.body.style.cursor = ''
+      }}
+    >
       <primitive object={cakeObj} position={offset} scale={scale} />
       <pointLight
         ref={flameLightRef}
@@ -367,7 +393,7 @@ function TaperCandle({ position, index, flameRefs }) {
   )
 }
 
-function DrapedCakeTable({ mobile }) {
+function DrapedCakeTable({ mobile, onCakeClick }) {
   const flameRefs = useRef([])
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -409,7 +435,7 @@ function DrapedCakeTable({ mobile }) {
           <meshStandardMaterial color="#fffbf4" roughness={0.32} />
         </mesh>
         <Suspense fallback={null}>
-          <CustomBirthdayCake mobile={mobile} />
+          <CustomBirthdayCake mobile={mobile} onCakeClick={onCakeClick} />
         </Suspense>
       </group>
 
@@ -848,12 +874,12 @@ function GiftBoxes({ mobile, onGiftSelect }) {
   )
 }
 
-export default function CelebrationArea({ mobile, welcomeStarted, windUniforms, onGiftSelect, onBalloonKiss }) {
+export default function CelebrationArea({ mobile, welcomeStarted, windUniforms, onGiftSelect, onBalloonKiss, onCakeClick }) {
   return (
     <group>
       <FloralArch mobile={mobile} />
       <NeonHappyBirthdaySign mobile={mobile} />
-      <DrapedCakeTable mobile={mobile} />
+      <DrapedCakeTable mobile={mobile} onCakeClick={onCakeClick} />
       <OverheadFairyCanopy mobile={mobile} />
       <RisingRedBlackBalloons mobile={mobile} windUniforms={windUniforms} onBalloonKiss={onBalloonKiss} />
       <GiftBoxes mobile={mobile} onGiftSelect={onGiftSelect} />

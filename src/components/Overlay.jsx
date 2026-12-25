@@ -52,7 +52,7 @@ export default function Overlay({
               onClick={onWorldOfYou}
               className="pink-gloss-btn pointer-events-auto max-w-[92vw] px-7 py-3.5 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f07d9b] sm:whitespace-nowrap sm:px-11 sm:py-4 sm:text-base"
             >
-              <span className="relative z-10">Enter into the Celebration World</span>
+              <span className="relative z-10">Unlock the Door</span>
             </motion.button>
           </motion.div>
         )}

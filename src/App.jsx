@@ -10,6 +10,7 @@ import GiftScrollModal from './components/birthday-world/GiftScrollModal'
 import BalloonKissOverlay from './components/birthday-world/BalloonKissOverlay'
 import MysteryGameOverlay from './components/mystery-game/MysteryGameOverlay'
 import SpinWheelOverlay from './components/spin-wheel/SpinWheelOverlay'
+import CakeCuttingOverlay from './components/cake-cutting/CakeCuttingOverlay'
 import {
   buildDynamicReward,
   pickNextRewardIndex,
@@ -31,6 +32,8 @@ import {
   playDoorUnlock,
   playWheelWin,
   playWheelCelebration,
+  playCandleBlow,
+  playCakeFinale,
 } from './lib/audio'
 
 const DOOR_SESSION_KEY = 'birthday20_door_unlocked_v2'
@@ -120,6 +123,16 @@ export default function App() {
   const [currentWin, setCurrentWin] = useState(null)
   const spinIdRef = useRef(0)
   const wheelSceneActive = wheelPhase !== 'idle'
+
+  // Cake Cutting Scene state (starts when clicking the cake in Celebration Area)
+  const [cakeStage, setCakeStage] = useState('idle') // 'idle'|'entering'|'off'|'lighting'|'lit'|'listening'|'blown'|'ready-cut'|'cutting'|'slice-showcase'|'message'
+  const [matchLit, setMatchLit] = useState(false)
+  const [showCorridorButton, setShowCorridorButton] = useState(false)
+  const [corridorReturnNonce, setCorridorReturnNonce] = useState(0)
+  const blowLevelRef = useRef(0)
+  const matchProgressRef = useRef(0)
+  const cutDragProgressRef = useRef(0)
+  const pointerRef = useRef({ x: 0, y: 0, down: false, hasMoved: false })
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 768px), (pointer: coarse)')
@@ -357,6 +370,103 @@ export default function App() {
     setIsEnding(false)
   }, [])
 
+  // Cake Cutting flow handlers
+  const handleCakeClick = useCallback(() => {
+    if (cakeStage !== 'idle' || !worldActive || selectedGift) return
+    scrollState.movementDirection = 0
+    scrollState.movementVelocity = 0
+    scrollState.isGameActive = true
+    scrollState.isMemoryOpen = true
+    unlockAudio().catch(() => {})
+    playButtonSoft()
+    setCakeStage('entering')
+  }, [cakeStage, selectedGift, worldActive])
+
+  const handleCakeEnterComplete = useCallback(() => {
+    setCakeStage('off')
+  }, [])
+
+  const handleLightCandle = useCallback(() => {
+    unlockAudio().catch(() => {})
+    setMatchLit(false)
+    matchProgressRef.current = 0
+    pointerRef.current.hasMoved = false
+    pointerRef.current.down = false
+    setCakeStage('lighting')
+  }, [])
+
+  const handleMatchLit = useCallback(() => {
+    setMatchLit(true)
+  }, [])
+
+  const handleLightingComplete = useCallback(() => {
+    setMatchLit(false)
+    setCakeStage('lit')
+  }, [])
+
+  const handleStartBlowing = useCallback(() => {
+    unlockAudio().catch(() => {})
+    setCakeStage('listening')
+  }, [])
+
+  const handleCandleBlown = useCallback(() => {
+    playCandleBlow()
+    blowLevelRef.current = 0
+    setCakeStage('blown')
+  }, [])
+
+  const handleGiveKnife = useCallback(() => {
+    cutDragProgressRef.current = 0
+    pointerRef.current.hasMoved = false
+    pointerRef.current.down = false
+    setCakeStage('ready-cut')
+  }, [])
+
+  const handlePerformCut = useCallback(() => {
+    cutDragProgressRef.current = 0
+    setCakeStage('cutting')
+  }, [])
+
+  const handleSliceShowcaseStart = useCallback(() => {
+    setCakeStage('slice-showcase')
+  }, [])
+
+  const handleCakeCutComplete = useCallback(() => {
+    playCakeFinale()
+    setCakeStage('message')
+  }, [])
+
+  const handleBackToCelebration = useCallback(() => {
+    blowLevelRef.current = 0
+    matchProgressRef.current = 0
+    cutDragProgressRef.current = 0
+    pointerRef.current.hasMoved = false
+    pointerRef.current.down = false
+    setMatchLit(false)
+    setCakeStage('idle')
+    setShowCorridorButton(true)
+    scrollState.isGameActive = false
+    scrollState.isMemoryOpen = false
+    scrollState.movementDirection = 0
+    scrollState.movementVelocity = 0
+    scrollState.lookYaw = 0
+    scrollState.lookPitch = 0
+  }, [])
+
+  const handleBackToCorridor = useCallback(() => {
+    playButtonSoft()
+    setCakeStage('idle')
+    setShowCorridorButton(false)
+    setWorldActive(false)
+    setWelcomeStarted(false)
+    setIsEnding(false)
+    setSelectedGift(null)
+    setKissEvent(null)
+    setPhase('travel')
+    lastPhase.current = 'travel'
+    setCorridorReturnNonce((n) => n + 1)
+  }, [])
+
   const toggleMusic = async () => {
     const next = !music
     setMusicOn(next)
@@ -390,6 +500,19 @@ export default function App() {
             wheelSceneActive={wheelSceneActive}
             spinRequest={spinRequest}
             onSpinComplete={handleWheelSpinComplete}
+            cakeStage={cakeStage}
+            blowLevelRef={blowLevelRef}
+            pointerRef={pointerRef}
+            matchProgressRef={matchProgressRef}
+            cutDragProgressRef={cutDragProgressRef}
+            onCakeClick={handleCakeClick}
+            onCakeEnterComplete={handleCakeEnterComplete}
+            onMatchLit={handleMatchLit}
+            onLightingComplete={handleLightingComplete}
+            onPerformCut={handlePerformCut}
+            onSliceShowcaseStart={handleSliceShowcaseStart}
+            onCakeCutComplete={handleCakeCutComplete}
+            corridorReturnNonce={corridorReturnNonce}
           />
         </ErrorBoundary>
         {!isEnding && !worldActive && !isGameModalOpen && !wheelSceneActive && (
@@ -433,10 +556,32 @@ export default function App() {
         )}
         {!isEnding && (
           <>
+            <CakeCuttingOverlay
+              cakeStage={cakeStage}
+              matchLit={matchLit}
+              blowLevelRef={blowLevelRef}
+              pointerRef={pointerRef}
+              matchProgressRef={matchProgressRef}
+              cutDragProgressRef={cutDragProgressRef}
+              onLightCandle={handleLightCandle}
+              onStartBlowing={handleStartBlowing}
+              onCandleBlown={handleCandleBlown}
+              onGiveKnife={handleGiveKnife}
+              onBackToCelebration={handleBackToCelebration}
+            />
             <GiftScrollModal gift={selectedGift} onClose={closeGift} />
             <BalloonKissOverlay kissEvent={kissEvent} onDone={clearBalloonKiss} />
-            <MusicToggle on={music} onToggle={toggleMusic} />
-            {!isGameModalOpen && !wheelSceneActive && (doorUnlocked || worldActive) && (
+            {cakeStage !== 'message' && <MusicToggle on={music} onToggle={toggleMusic} />}
+            {worldActive && showCorridorButton && cakeStage === 'idle' && !selectedGift && (
+              <button
+                type="button"
+                onClick={handleBackToCorridor}
+                className="pink-gloss-btn fixed left-4 top-4 z-30 px-5 py-2 text-xs sm:left-6 sm:top-6 sm:px-6 sm:py-2.5 sm:text-sm"
+              >
+                <span className="relative z-10">← Back to Corridor</span>
+              </button>
+            )}
+            {!isGameModalOpen && !wheelSceneActive && cakeStage === 'idle' && (doorUnlocked || worldActive) && (
               <CameraControls disabled={Boolean(selectedFrame || selectedGift)} />
             )}
           </>

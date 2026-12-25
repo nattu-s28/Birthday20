@@ -329,7 +329,7 @@ export default function SpinWheelOverlay({
                 }}
                 className="pink-gloss-btn mt-2 px-9 py-3.5 text-sm sm:px-11 sm:py-4 sm:text-base"
               >
-                <span className="relative z-10">CONTINUE YOUR JOURNEY</span>
+                <span className="relative z-10">Enter the Celebration Area</span>
               </motion.button>
             </motion.div>
           </motion.div>

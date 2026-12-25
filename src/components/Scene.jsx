@@ -12,6 +12,7 @@ import CloudTransition from './CloudTransition'
 import MemoryGallery from './memory-gallery/MemoryGallery'
 import MysteryGameScene, { DoorKeyUnlockSequence } from './mystery-game/MysteryGameScene'
 import SpinWheelScene from './spin-wheel/SpinWheelScene'
+import CakeCuttingScene from './cake-cutting/CakeCuttingScene'
 import Fallback from './Fallback'
 import { scrollState } from '../lib/scrollState'
 
@@ -38,15 +39,30 @@ export default function Scene({
   wheelSceneActive,
   spinRequest,
   onSpinComplete,
+  cakeStage,
+  blowLevelRef,
+  pointerRef,
+  matchProgressRef,
+  cutDragProgressRef,
+  onCakeClick,
+  onCakeEnterComplete,
+  onMatchLit,
+  onLightingComplete,
+  onPerformCut,
+  onSliceShowcaseStart,
+  onCakeCutComplete,
+  corridorReturnNonce,
 }) {
   const [dpr, setDpr] = useState(mobile ? [1, 1.15] : [1, 1.5])
   const [environmentHidden, setEnvironmentHidden] = useState(false)
   const [worldVisible, setWorldVisible] = useState(false)
   const [worldReady, setWorldReady] = useState(false)
+  const [cakeSceneVisible, setCakeSceneVisible] = useState(false)
   const environmentRef = useRef()
   const cloudProgress = useRef({ value: 0 })
   const cloudFade = useRef({ value: 0 })
   const transitionComplete = useRef(false)
+  const origEnvMaterialsRef = useRef([])
   const handleWorldReady = useCallback(() => setWorldReady(true), [])
 
   useEffect(() => {
@@ -67,6 +83,7 @@ export default function Scene({
       transparent: material.transparent,
       depthWrite: material.depthWrite,
     }))
+    origEnvMaterialsRef.current = materialStates
     materialStates.forEach(({ material }) => {
       material.transparent = true
       material.depthWrite = false
@@ -128,6 +145,67 @@ export default function Scene({
     })
     return () => reveal.kill()
   }, [transitioning, worldVisible, worldReady, onWorldRevealComplete])
+
+  // Cloud vanish animation into the close-up Cake Cutting Scene
+  useEffect(() => {
+    if (cakeStage === 'idle') {
+      setCakeSceneVisible(false)
+      if (!transitioning) {
+        cloudProgress.current.value = 0
+        cloudFade.current.value = 0
+      }
+      return undefined
+    }
+    if (cakeStage !== 'entering') return undefined
+
+    cloudProgress.current.value = 0
+    cloudFade.current.value = 0
+    const tl = gsap.timeline()
+    tl.to(cloudProgress.current, {
+      value: 1,
+      duration: 0.85,
+      ease: 'power2.inOut',
+      onComplete: () => setCakeSceneVisible(true),
+    })
+    tl.to(cloudFade.current, {
+      value: 1,
+      duration: 1.05,
+      ease: 'sine.inOut',
+      onComplete: () => onCakeEnterComplete?.(),
+    })
+    return () => tl.kill()
+  }, [cakeStage, onCakeEnterComplete, transitioning])
+
+  // Restore Memory Corridor cleanly when returning from Celebration Area
+  useEffect(() => {
+    if (!corridorReturnNonce) return
+    origEnvMaterialsRef.current.forEach(({ material, opacity, transparent, depthWrite }) => {
+      material.opacity = opacity
+      material.transparent = transparent
+      material.depthWrite = depthWrite
+      material.needsUpdate = true
+    })
+    if (environmentRef.current) environmentRef.current.visible = true
+    cloudProgress.current.value = 0
+    cloudFade.current.value = 0
+    transitionComplete.current = false
+    setCakeSceneVisible(false)
+    setWorldVisible(false)
+    setEnvironmentHidden(false)
+    scrollState.worldMode = false
+    scrollState.welcomeTriggered = false
+    scrollState.isGameActive = false
+    scrollState.isMemoryOpen = false
+    scrollState.isEnding = false
+    scrollState.movementDirection = 0
+    scrollState.movementVelocity = 0
+    scrollState.lookYaw = 0
+    scrollState.lookPitch = 0
+    scrollState.progress = 0.92
+    scrollState.cameraPathProgress = 0.92
+  }, [corridorReturnNonce])
+
+  const hideBloom = mobile || gameSceneActive || wheelSceneActive || cakeSceneVisible
 
   return (
     <Canvas
@@ -199,18 +277,36 @@ export default function Scene({
         />
       )}
       {worldVisible && (
-        <Suspense fallback={null}>
-          <BirthdayWorld
-            mobile={mobile}
-            welcomeStarted={welcomeStarted}
-            onReady={handleWorldReady}
-            onGiftSelect={onGiftSelect}
-            onBalloonKiss={onBalloonKiss}
-          />
-        </Suspense>
+        <group visible={!cakeSceneVisible}>
+          <Suspense fallback={null}>
+            <BirthdayWorld
+              mobile={mobile}
+              welcomeStarted={welcomeStarted}
+              onReady={handleWorldReady}
+              onGiftSelect={onGiftSelect}
+              onBalloonKiss={onBalloonKiss}
+              onCakeClick={onCakeClick}
+            />
+          </Suspense>
+        </group>
       )}
-      <CloudTransition active={transitioning} progressRef={cloudProgress} fadeRef={cloudFade} mobile={mobile} />
-      {!mobile && !gameSceneActive && !wheelSceneActive && (
+      {cakeSceneVisible && (
+        <CakeCuttingScene
+          mobile={mobile}
+          cakeStage={cakeStage}
+          blowLevelRef={blowLevelRef}
+          pointerRef={pointerRef}
+          matchProgressRef={matchProgressRef}
+          cutDragProgressRef={cutDragProgressRef}
+          onMatchLit={onMatchLit}
+          onLightingComplete={onLightingComplete}
+          onPerformCut={onPerformCut}
+          onSliceShowcaseStart={onSliceShowcaseStart}
+          onCutComplete={onCakeCutComplete}
+        />
+      )}
+      <CloudTransition active={transitioning || cakeStage === 'entering'} progressRef={cloudProgress} fadeRef={cloudFade} mobile={mobile} />
+      {!hideBloom && (
         <EffectComposer multisampling={2}>
           <Bloom intensity={0.55} luminanceThreshold={0.9} luminanceSmoothing={0.25} mipmapBlur />
           <Vignette offset={0.3} darkness={0.72} />

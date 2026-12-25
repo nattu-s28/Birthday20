@@ -207,3 +207,69 @@ export function playWheelWin() {
 export function playWheelCelebration() {
   ;[392, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => playTone(f, i * 0.095, 1.6, 'sine', 0.085, 0.02))
 }
+
+export function playMatchStrike() {
+  if (!ctx || ctx.state !== 'running') return
+  const t = ctx.currentTime
+  const len = Math.floor(ctx.sampleRate * 0.24)
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    const p = i / len
+    const env = Math.sin(p * Math.PI) * (p < 0.7 ? 1 : 1.4 - p)
+    d[i] = (Math.random() * 2 - 1) * env * 0.72
+  }
+  const src = ctx.createBufferSource()
+  src.buffer = buf
+  const bp = ctx.createBiquadFilter()
+  bp.type = 'bandpass'
+  bp.frequency.setValueAtTime(2400, t)
+  bp.frequency.exponentialRampToValueAtTime(4200, t + 0.16)
+  bp.Q.value = 1.6
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.22, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.24)
+  src.connect(bp).connect(g).connect(ctx.destination)
+  src.onended = () => cleanupNodes(src, bp, g)
+  src.start(t)
+}
+
+export function playMatchLight() {
+  if (!ctx || ctx.state !== 'running') return
+  playTone(580, 0, 0.14, 'triangle', 0.06, 0.01)
+  playTone(980, 0.05, 0.22, 'sine', 0.07, 0.02)
+  playTone(1320, 0.1, 0.35, 'sine', 0.045, 0.03)
+}
+
+export function playCandleBlow() {
+  if (!ctx || ctx.state !== 'running') return
+  const t = ctx.currentTime
+  const len = Math.floor(ctx.sampleRate * 0.38)
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    const env = Math.sin((i / len) * Math.PI)
+    d[i] = (Math.random() * 2 - 1) * env * 0.65
+  }
+  const src = ctx.createBufferSource()
+  src.buffer = buf
+  const lp = ctx.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.setValueAtTime(900, t)
+  lp.frequency.exponentialRampToValueAtTime(240, t + 0.36)
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.24, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.38)
+  src.connect(lp).connect(g).connect(ctx.destination)
+  src.onended = () => cleanupNodes(src, lp, g)
+  src.start(t)
+}
+
+export function playCakeCut() {
+  playTone(720, 0, 0.18, 'triangle', 0.05, 0.01)
+  ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.14 + i * 0.08, 0.75, 'sine', 0.065, 0.02))
+}
+
+export function playCakeFinale() {
+  ;[392, 493.88, 587.33, 783.99, 987.77, 1174.66].forEach((f, i) => playTone(f, i * 0.14, 1.9, 'sine', 0.07, 0.04))
+}
