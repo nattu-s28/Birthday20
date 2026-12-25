@@ -1,14 +1,21 @@
 // Fully synthesised audio (no files): a soft chord pad with bell arpeggios, a low room tone, and a chime.
 // Nothing starts until the visitor presses the music button.
-let ctx, master, bus, timer, amb
+let ctx, master, bus, timer, amb, popNoiseBuffer
 let on = false
 let bar = 0
+let lastTickMs = 0
 const CHORDS = [
   [261.63, 329.63, 392.0],
   [220.0, 261.63, 329.63],
   [174.61, 220.0, 261.63],
   [196.0, 246.94, 293.66],
 ]
+
+function cleanupNodes(...nodes) {
+  for (const n of nodes) {
+    try { n.disconnect() } catch { /* already disconnected */ }
+  }
+}
 
 function note(freq, t, dur, type, vol, dest, attack) {
   const o = ctx.createOscillator()
@@ -19,6 +26,7 @@ function note(freq, t, dur, type, vol, dest, attack) {
   g.gain.linearRampToValueAtTime(vol, t + attack)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   o.connect(g).connect(dest)
+  o.onended = () => cleanupNodes(o, g)
   o.start(t)
   o.stop(t + dur + 0.1)
 }
@@ -87,8 +95,115 @@ export async function setMusic(enable) {
   on = enable
 }
 
+export async function unlockAudio() {
+  if (!ctx) build()
+  if (ctx.state !== 'running') await ctx.resume()
+}
+
+export function playPartyHorn() {
+  if (!on || !ctx || ctx.state !== 'running') return
+  const start = ctx.currentTime + 0.04
+  const notes = [523.25, 659.25, 783.99, 1046.5]
+  notes.forEach((frequency, index) => {
+    const time = start + index * 0.2
+    note(frequency, time, 0.42, 'sawtooth', 0.04, bus, 0.025)
+    note(frequency * 0.5, time, 0.42, 'triangle', 0.025, bus, 0.035)
+  })
+  note(783.99, start + 0.88, 0.72, 'sawtooth', 0.035, bus, 0.04)
+  note(1046.5, start + 0.88, 0.72, 'triangle', 0.025, bus, 0.04)
+}
+
 export function chime() {
   if (!on || !ctx) return
   const t = ctx.currentTime + 0.05
   ;[523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => note(f, t + i * 0.14, 2.8, 'sine', 0.08, bus, 0.01))
+}
+
+export function playBalloonPop() {
+  if (!ctx || ctx.state !== 'running') return
+  const t = ctx.currentTime
+  // Snappy downward pitch pop
+  const osc = ctx.createOscillator()
+  const gain = ctx.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(340, t)
+  osc.frequency.exponentialRampToValueAtTime(75, t + 0.09)
+  gain.gain.setValueAtTime(0.22, t)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1)
+  osc.connect(gain).connect(ctx.destination)
+  osc.onended = () => cleanupNodes(osc, gain)
+  osc.start(t)
+  osc.stop(t + 0.11)
+  // Tiny crisp rubber crack noise burst using a single cached buffer
+  if (!popNoiseBuffer) {
+    const len = Math.floor(ctx.sampleRate * 0.045)
+    popNoiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate)
+    const d = popNoiseBuffer.getChannelData(0)
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len)
+  }
+  const src = ctx.createBufferSource()
+  src.buffer = popNoiseBuffer
+  const hp = ctx.createBiquadFilter()
+  hp.type = 'highpass'
+  hp.frequency.value = 1100
+  const ng = ctx.createGain()
+  ng.gain.setValueAtTime(0.18, t)
+  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.045)
+  src.connect(hp).connect(ng).connect(ctx.destination)
+  src.onended = () => cleanupNodes(src, hp, ng)
+  src.start(t)
+}
+
+function playTone(freq, delay, dur, type = 'sine', vol = 0.09, attack = 0.015) {
+  if (!ctx || ctx.state !== 'running') return
+  const t = ctx.currentTime + delay
+  const osc = ctx.createOscillator()
+  const g = ctx.createGain()
+  osc.type = type
+  osc.frequency.setValueAtTime(freq, t)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.linearRampToValueAtTime(vol, t + attack)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  osc.connect(g).connect(ctx.destination)
+  osc.onended = () => cleanupNodes(osc, g)
+  osc.start(t)
+  osc.stop(t + dur + 0.04)
+}
+
+export function playGameIntro() {
+  ;[392, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => playTone(f, i * 0.09, 1.3, 'sine', 0.06, 0.04))
+}
+
+export function playButtonSoft() {
+  playTone(620, 0, 0.14, 'triangle', 0.065, 0.01)
+  playTone(880, 0.03, 0.12, 'sine', 0.04, 0.01)
+}
+
+export function playBoxOpen() {
+  ;[329.63, 440, 554.37, 659.25, 880].forEach((f, i) => playTone(f, i * 0.08, 0.9, 'sine', 0.075, 0.03))
+}
+
+export function playKeyReveal() {
+  ;[523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => playTone(f, i * 0.095, 1.5, 'sine', 0.075, 0.025))
+}
+
+export function playDoorUnlock() {
+  playTone(920, 0, 0.08, 'triangle', 0.08, 0.005)
+  playTone(620, 0.05, 0.12, 'square', 0.03, 0.005)
+  ;[392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.18 + i * 0.11, 1.4, 'sine', 0.08, 0.03))
+}
+
+export function playWheelTick() {
+  const now = performance.now()
+  if (now - lastTickMs < 38) return
+  lastTickMs = now
+  playTone(1050, 0, 0.032, 'triangle', 0.045, 0.002)
+}
+
+export function playWheelWin() {
+  ;[523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, i * 0.075, 0.85, 'sine', 0.08, 0.015))
+}
+
+export function playWheelCelebration() {
+  ;[392, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => playTone(f, i * 0.095, 1.6, 'sine', 0.085, 0.02))
 }

@@ -31,10 +31,12 @@ export default function MemoryFrame3D({
     event.stopPropagation()
     if (
       !scrollState.isMemoryOpen
+      && !scrollState.isEnding
       && performance.now() >= scrollState.suppressFrameClickUntil
     ) onSelect(frame)
   }
   const handlePointerOver = (event) => {
+    if (scrollState.isEnding) return
     event.stopPropagation()
     document.body.style.cursor = 'pointer'
   }

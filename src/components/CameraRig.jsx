@@ -8,6 +8,7 @@ import {
   CAMERA_START_Z,
   getResponsiveCameraProfile,
 } from './memory-gallery/MemoryGalleryConfig'
+import { WORLD_PATH_LENGTH } from './birthday-world/worldConfig'
 
 const forward = new THREE.Vector3(0, 0, -1)
 const position = new THREE.Vector3()
@@ -60,6 +61,7 @@ export default function CameraRig({ onProgress }) {
     const onPointerDown = (event) => {
       if (
         scrollState.isMemoryOpen
+        || scrollState.isEnding
         || pointer.id !== null
         || !event.isPrimary
         || event.button !== 0
@@ -75,7 +77,7 @@ export default function CameraRig({ onProgress }) {
     }
 
     const onPointerMove = (event) => {
-      if (event.pointerId !== pointer.id || scrollState.isMemoryOpen) return
+      if (event.pointerId !== pointer.id || scrollState.isMemoryOpen || scrollState.isEnding) return
 
       const dx = event.clientX - pointer.x
       const dy = event.clientY - pointer.y
@@ -128,11 +130,15 @@ export default function CameraRig({ onProgress }) {
   }, [gl])
 
   useFrame((state, delta) => {
+    if (scrollState.isGameActive) return
     const dt = Math.min(delta, 0.05)
     const aspect = state.size.width / state.size.height
     const narrowPortrait = aspect < 1 && state.size.width <= 430
     const portrait = aspect < 1
-    if (scrollState.isMemoryOpen) {
+    if (scrollState.isEnding) {
+      scrollState.movementDirection = 0
+      scrollState.movementVelocity = 0
+    } else if (scrollState.isMemoryOpen) {
       scrollState.movementDirection = 0
       scrollState.movementVelocity = 0
     } else {
@@ -156,16 +162,29 @@ export default function CameraRig({ onProgress }) {
 
     const progress = scrollState.progress
     const easedProgress = smooth(progress)
-    const z = THREE.MathUtils.lerp(CAMERA_START_Z, profile.endZ, easedProgress)
-    const y = THREE.MathUtils.lerp(profile.initialCameraY, 1.55, easedProgress)
-    position.set(0, y, z)
+    let z
+    let fov
 
-    forwardTarget.set(
-      0,
-      THREE.MathUtils.lerp(profile.initialLookY, 1.5, easedProgress),
-      z - 20,
-    )
-    target.lerpVectors(forwardTarget, cakeTarget, smooth((progress - 0.7) / 0.3))
+    if (scrollState.worldMode) {
+      z = profile.endZ - easedProgress * WORLD_PATH_LENGTH
+      const bridgeProgress = THREE.MathUtils.clamp((progress - 0.16) / 0.4, 0, 1)
+      const bridgeRise = Math.sin(bridgeProgress * Math.PI) * 0.58
+      position.set(0, 1.55 + bridgeRise, z)
+      forwardTarget.set(1.6 * smooth(progress), 2.05, z - 16)
+      target.copy(forwardTarget)
+      fov = THREE.MathUtils.lerp(profile.fovEnd, profile.fovStart, smooth(progress * 1.45))
+    } else {
+      z = THREE.MathUtils.lerp(CAMERA_START_Z, profile.endZ, easedProgress)
+      const y = THREE.MathUtils.lerp(profile.initialCameraY, 1.55, easedProgress)
+      position.set(0, y, z)
+      forwardTarget.set(
+        0,
+        THREE.MathUtils.lerp(profile.initialLookY, 1.5, easedProgress),
+        z - 20,
+      )
+      target.lerpVectors(forwardTarget, cakeTarget, smooth((progress - 0.7) / 0.3))
+    }
+
     baseDirection.subVectors(target, position).normalize()
     baseRotation.setFromUnitVectors(forward, baseDirection)
     lookEuler.set(scrollState.lookPitch, scrollState.lookYaw, 0, 'YXZ')
@@ -176,10 +195,17 @@ export default function CameraRig({ onProgress }) {
     camera.up.set(0, 1, 0)
     camera.quaternion.copy(baseRotation).multiply(lookOffset)
     const fovStart = narrowPortrait ? 76 : portrait ? 70 : aspect < 1.35 ? 62 : 55
-    camera.fov = THREE.MathUtils.lerp(fovStart, profile.fovEnd, easedProgress)
+    camera.fov = scrollState.worldMode
+      ? fov
+      : THREE.MathUtils.lerp(fovStart, profile.fovEnd, easedProgress)
     camera.updateProjectionMatrix()
 
     scrollState.cameraPathProgress = progress
+    if (scrollState.worldMode) {
+      onProgress?.(progress, 'world')
+      return
+    }
+
     const phase = progress >= 0.999 ? 'reveal' : progress <= 0.001 ? 'intro' : 'travel'
     if (phase !== lastPhase.current) {
       lastPhase.current = phase

@@ -1,8 +1,121 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import Scatter from './Scatter'
 import TulipArrangement from './TulipArrangement'
 import { DIM } from '../lib/utils'
+
+function createEntranceHeartShape() {
+  const s = new THREE.Shape()
+  s.moveTo(0, -0.22)
+  s.bezierCurveTo(-0.32, 0.03, -0.28, 0.28, 0, 0.12)
+  s.bezierCurveTo(0.28, 0.28, 0.32, 0.03, 0, -0.22)
+  return s
+}
+
+function EntranceDoubleDoors({ unlocked = false, unlocking = false }) {
+  const { W, H } = DIM
+  const halfW = W / 2
+  const leftPivot = useRef(null)
+  const rightPivot = useRef(null)
+  const lockMatRef = useRef(null)
+  const openAngle = useRef(unlocked ? 1.48 : 0)
+
+  const heartGeo = useMemo(
+    () => new THREE.ExtrudeGeometry(createEntranceHeartShape(), { depth: 0.08, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.018, bevelSegments: 2 }),
+    [],
+  )
+  useEffect(() => () => heartGeo.dispose(), [heartGeo])
+
+  useFrame(({ clock }, delta) => {
+    const target = unlocked ? 1.48 : 0
+    openAngle.current = THREE.MathUtils.damp(openAngle.current, target, 1.9, Math.min(delta, 0.05))
+    // Swing both doors inward into the corridor so the tulip arch frames the opening cleanly
+    if (leftPivot.current) leftPivot.current.rotation.y = openAngle.current
+    if (rightPivot.current) rightPivot.current.rotation.y = -openAngle.current
+    if (lockMatRef.current) {
+      lockMatRef.current.emissiveIntensity = unlocking
+        ? 1.5 + Math.sin(clock.elapsedTime * 11) * 0.5
+        : 0.38 + Math.sin(clock.elapsedTime * 2.4) * 0.14
+    }
+  })
+
+  const renderPanel = (side) => {
+    const sign = side === 'left' ? 1 : -1
+    const doorX = sign * (halfW / 2)
+    return (
+      <>
+        {/* Main ivory-cream luxury wooden door slab */}
+        <mesh position={[doorX, H / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[halfW - 0.04, H - 0.06, 0.12]} />
+          <meshStandardMaterial color="#f3eadb" roughness={0.56} />
+        </mesh>
+        {/* Outer gold trim frame */}
+        <mesh position={[doorX, H / 2, 0.068]}>
+          <boxGeometry args={[halfW - 0.38, H - 0.5, 0.025]} />
+          <meshStandardMaterial color="#d4ab55" metalness={0.72} roughness={0.28} />
+        </mesh>
+        {/* Upper recessed cream panel */}
+        <mesh position={[doorX, H * 0.68, 0.082]}>
+          <boxGeometry args={[halfW - 0.58, H * 0.38, 0.025]} />
+          <meshStandardMaterial color="#f7f0e4" roughness={0.52} />
+        </mesh>
+        {/* Lower recessed cream panel */}
+        <mesh position={[doorX, H * 0.25, 0.082]}>
+          <boxGeometry args={[halfW - 0.58, H * 0.34, 0.025]} />
+          <meshStandardMaterial color="#f7f0e4" roughness={0.52} />
+        </mesh>
+        {/* Inner golden handle */}
+        <mesh position={[sign * (halfW - 0.28), H * 0.44, 0.095]}>
+          <boxGeometry args={[0.09, 0.42, 0.024]} />
+          <meshStandardMaterial color="#dbb358" metalness={0.86} roughness={0.22} />
+        </mesh>
+        <mesh position={[sign * (halfW - 0.28), H * 0.44, 0.16]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.045, 0.032, 0.12, 14]} />
+          <meshStandardMaterial color="#e5c16c" metalness={0.88} roughness={0.2} />
+        </mesh>
+      </>
+    )
+  }
+
+  return (
+    <group position={[0, 0, 0.45]} name="entrance-double-doors">
+      <group ref={leftPivot} position={[-halfW, 0, 0]}>
+        {renderPanel('left')}
+      </group>
+      <group ref={rightPivot} position={[halfW, 0, 0]}>
+        {renderPanel('right')}
+      </group>
+
+      {/* Center glowing 3D heart-shaped golden lock while door is locked */}
+      {!unlocked && (
+        <group position={[0, H * 0.44, 0.22]}>
+          <mesh position={[0, 0.17, 0.03]}>
+            <torusGeometry args={[0.12, 0.026, 10, 22, Math.PI]} />
+            <meshStandardMaterial color="#ecc568" metalness={0.92} roughness={0.2} />
+          </mesh>
+          <mesh geometry={heartGeo}>
+            <meshPhysicalMaterial
+              ref={lockMatRef}
+              color="#f5c656"
+              metalness={0.92}
+              roughness={0.18}
+              clearcoat={0.85}
+              emissive="#ffbb38"
+              emissiveIntensity={0.42}
+            />
+          </mesh>
+          {/* Keyhole */}
+          <mesh position={[0, -0.02, 0.105]}>
+            <circleGeometry args={[0.042, 12]} />
+            <meshBasicMaterial color="#2a1608" />
+          </mesh>
+          <pointLight color="#ffd175" intensity={unlocking ? 8 : 3} distance={6} decay={2} />
+        </group>
+      )}
+    </group>
+  )
+}
 
 const PLASTER = '#d7cdb9'
 const GOLD = '#b99a5c'
@@ -98,7 +211,7 @@ function EntranceAccentLights({ mobile }) {
   )
 }
 
-export default function Entrance({ mobile }) {
+export default function Entrance({ mobile, doorUnlocked = false, doorUnlocking = false }) {
   const { W, H } = DIM
   return (
     <group>
@@ -140,6 +253,7 @@ export default function Entrance({ mobile }) {
       <ArchTube />
       <FloralFabric side={-1} />
       <FloralFabric side={1} />
+      <EntranceDoubleDoors unlocked={doorUnlocked} unlocking={doorUnlocking} />
       <TulipArrangement mobile={mobile} />
       <EntranceAccentLights mobile={mobile} />
       {/* Ground and stone path */}

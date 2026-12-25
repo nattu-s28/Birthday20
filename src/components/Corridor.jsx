@@ -1,10 +1,11 @@
 import { MeshReflectorMaterial } from '@react-three/drei'
+import CorridorPortalDoor from './CorridorPortalDoor'
 import Scatter from './Scatter'
 import { DIM } from '../lib/utils'
 
 const { W, H, L } = DIM
 
-export default function Corridor({ mobile }) {
+export default function Corridor({ mobile, transitioning }) {
   const lightZ = mobile ? [-8, -20, -32, -44] : [-5, -13, -21, -29, -37, -45, -52]
   const downlights = Array.from({ length: 10 }, (_, i) => ({ p: [0, H - 0.01, -3 - i * 5.6], s: [1, 1, 1], r: [Math.PI / 2, 0, 0], c: '#ffe2b0' }))
   return (
@@ -43,8 +44,9 @@ export default function Corridor({ mobile }) {
       </mesh>
       <mesh position={[0, H / 2, -L - 0.15]} receiveShadow>
         <boxGeometry args={[W + 0.6, H, 0.3]} />
-        <meshStandardMaterial color="#1b110d" roughness={0.9} />
+        <meshStandardMaterial color="#e8dcc6" roughness={0.9} />
       </mesh>
+      <CorridorPortalDoor mobile={mobile} transitioning={transitioning} />
       {/* Skirting + warm LED strips along both bottom edges */}
       {[-1, 1].map((s) => (
         <group key={s}>

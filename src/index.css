@@ -6,9 +6,21 @@ html, body, #root { margin: 0; background: #0d0806; color: #f4e8d2; }
 body { font-family: 'Hanken Grotesk', system-ui, sans-serif; overscroll-behavior-y: contain; -webkit-font-smoothing: antialiased; min-width: 320px; touch-action: pan-y; }
 .legible { text-shadow: 0 2px 24px rgba(13, 8, 6, 0.85), 0 0 2px rgba(13, 8, 6, 0.6); }
 button:focus-visible { outline: 2px solid #d9b06a; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .hint-line { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .hint-line, .confetti-piece { animation: none !important; } }
 @keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 60% { transform: scaleY(1); transform-origin: top; } 100% { transform: scaleY(1); transform-origin: bottom; opacity: 0.2; } }
 .hint-line { animation: drip 2.4s ease-in-out infinite; }
+
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, -40px, 0) rotate(0deg); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate3d(var(--drift, 20px), 108vh, 0) rotate(var(--rot, 240deg)); opacity: 0.15; }
+}
+.confetti-piece {
+  will-change: transform, opacity;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
 
 @media (max-width: 767px) {
   body { overscroll-behavior-y: auto; }
@@ -113,4 +125,52 @@ button:focus-visible { outline: 2px solid #d9b06a; outline-offset: 3px; }
   font-size: clamp(0.8rem, 2.8vw, 0.95rem);
   line-height: 1.4;
   text-align: center;
+}
+
+/* Reusable glossy pastel-pink pill button matching the uploaded reference */
+.pink-gloss-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 2px solid #e66486;
+  background: linear-gradient(180deg, #ffb4c8 0%, #fbd1de 44%, #f4a4bb 76%, #e77b9a 100%);
+  color: #2f0c18;
+  font-family: 'Courier Prime', 'American Typewriter', 'Courier New', monospace;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 10px 26px rgba(235, 112, 148, 0.48),
+    0 4px 10px rgba(230, 96, 134, 0.34),
+    inset 0 2px 5px rgba(255, 255, 255, 0.88),
+    inset 0 -4px 10px rgba(206, 70, 108, 0.42);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.pink-gloss-btn::before {
+  content: '';
+  position: absolute;
+  inset: 3px 12px 54% 12px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.14) 100%);
+  pointer-events: none;
+}
+
+.pink-gloss-btn::after {
+  content: '';
+  position: absolute;
+  inset: auto 18px 4px 18px;
+  height: 22%;
+  border-radius: 9999px;
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.pink-gloss-btn:hover {
+  filter: brightness(1.04);
+  box-shadow:
+    0 12px 32px rgba(242, 120, 156, 0.62),
+    0 4px 12px rgba(230, 96, 134, 0.42),
+    inset 0 2px 8px rgba(255, 255, 255, 0.96),
+    inset 0 -4px 10px rgba(219, 86, 124, 0.36);
 }

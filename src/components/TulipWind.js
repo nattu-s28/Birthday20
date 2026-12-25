@@ -20,6 +20,7 @@ uniform float uTulipPartHeight;
 uniform vec3 uTulipPartCenter;
 uniform float uTulipPartRadius;
 uniform float uTulipPartPhase;
+uniform float uTulipBendScale;
 varying float vTulipPetalHeight;
 varying vec2 vTulipUv;
 
@@ -53,21 +54,21 @@ vec3 tulipBendPosition(vec3 p, mat4 objectMatrix, vec2 wind) {
 
   float plantT = clamp((p.y - uTulipPlantMinY) / max(uTulipPlantHeight, 0.001), 0.0, 1.0);
   float plantCurve = plantT * plantT;
-  vec2 bend = wind * (2.05 * plantCurve);
+  vec2 bend = wind * (2.05 * plantCurve * uTulipBendScale);
   float phase = dot(objectMatrix[3].xz, vec2(0.37, 0.23)) + uTulipPartPhase;
 
   if (uTulipRole > 1.5 && uTulipRole < 2.5) {
     float leafT = clamp((p.y - uTulipPartMinY) / max(uTulipPartHeight, 0.001), 0.0, 1.0);
     float leafCurve = leafT * leafT;
     vec2 flutterAxis = vec2(-wind.y, wind.x);
-    bend += wind * (0.82 * leafCurve);
-    bend += flutterAxis * sin(uTulipTime * 2.35 + phase + p.x * 1.7 + p.y * 0.43) * (0.22 * leafT);
+    bend += wind * (0.82 * leafCurve * uTulipBendScale);
+    bend += flutterAxis * sin(uTulipTime * 2.35 + phase + p.x * 1.7 + p.y * 0.43) * (0.22 * leafT * uTulipBendScale);
   } else if (uTulipRole > 2.5) {
     float petalEdge = clamp(length(p.xz - uTulipPartCenter.xz) / max(uTulipPartRadius, 0.001), 0.0, 1.0);
-    bend += wind * sin(uTulipTime * 1.65 + phase + p.y * 1.8) * (0.18 * petalEdge);
+    bend += wind * sin(uTulipTime * 1.65 + phase + p.y * 1.8) * (0.18 * petalEdge * uTulipBendScale);
   } else {
     vec2 flutterAxis = vec2(-wind.y, wind.x);
-    bend += flutterAxis * sin(uTulipTime * 1.05 + phase + p.y * 0.28) * (0.035 * plantCurve);
+    bend += flutterAxis * sin(uTulipTime * 1.05 + phase + p.y * 0.28) * (0.035 * plantCurve * uTulipBendScale);
   }
 
   p.xz += bend;
@@ -78,11 +79,11 @@ vec3 tulipBendNormal(vec3 n, vec3 p, vec2 wind) {
   if (uTulipRole < 0.5) return n;
 
   float plantT = clamp((p.y - uTulipPlantMinY) / max(uTulipPlantHeight, 0.001), 0.0, 1.0);
-  vec2 slope = wind * (3.3 * plantT / max(uTulipPlantHeight, 0.001));
+  vec2 slope = wind * (3.3 * plantT * uTulipBendScale / max(uTulipPlantHeight, 0.001));
 
   if (uTulipRole > 1.5 && uTulipRole < 2.5) {
     float leafT = clamp((p.y - uTulipPartMinY) / max(uTulipPartHeight, 0.001), 0.0, 1.0);
-    slope += wind * (1.64 * leafT / max(uTulipPartHeight, 0.001));
+    slope += wind * (1.64 * leafT * uTulipBendScale / max(uTulipPartHeight, 0.001));
   }
 
   n.x -= slope.x * n.y;
@@ -102,7 +103,7 @@ export function createWindUniforms() {
   }
 }
 
-export function attachWindShader(material, part, plantBounds, windUniforms, depthOnly = false) {
+export function attachWindShader(material, part, plantBounds, windUniforms, depthOnly = false, bendScale = 1) {
   const roles = { other: 0, stem: 1, leaf: 2, petal: 3 }
   const partSize = part.bounds.getSize(new THREE.Vector3())
   const partCenter = part.bounds.getCenter(new THREE.Vector3())
@@ -120,6 +121,7 @@ export function attachWindShader(material, part, plantBounds, windUniforms, dept
       uTulipPartCenter: { value: partCenter },
       uTulipPartRadius: { value: partRadius },
       uTulipPartPhase: { value: phase },
+      uTulipBendScale: { value: bendScale },
     })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_WIND}`)

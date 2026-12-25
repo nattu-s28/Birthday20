@@ -7,5 +7,9 @@ export const scrollState = {
   lookYaw: 0,
   lookPitch: 0,
   isMemoryOpen: false,
+  isGameActive: false,
+  isEnding: false,
+  worldMode: false,
+  welcomeTriggered: false,
   suppressFrameClickUntil: 0,
 }
