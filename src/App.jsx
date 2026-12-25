@@ -1,96 +1,88 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Overlay from './components/Overlay'
 import MusicToggle from './components/MusicToggle'
 import Fallback from './components/Fallback'
 import ErrorBoundary from './components/ErrorBoundary'
+import Scene from './components/Scene'
+import CameraControls from './components/CameraControls'
+import MemoryCard from './components/memory-gallery/MemoryCard'
+import { MEMORY_GALLERY } from './components/memory-gallery/memoryGalleryData'
 import { scrollState } from './lib/scrollState'
 import { hasWebGL, isMobile } from './lib/utils'
 import { setMusic, chime } from './lib/audio'
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
-ScrollTrigger.config({ ignoreMobileResize: false })
-
-// The 3D bundle is loaded lazily so the first paint is instant.
-const Scene = lazy(() => import('./components/Scene'))
-
 export default function App() {
-  const webgl = useRef(hasWebGL()).current
+  const [webgl] = useState(hasWebGL)
   const [mobile, setMobile] = useState(isMobile())
-  const stage = useRef(null)
   const [phase, setPhase] = useState('intro')
   const [wished, setWished] = useState(false)
   const [music, setMusicOn] = useState(false)
+  const [selectedFrameId, setSelectedFrameId] = useState(null)
   const lastPhase = useRef('intro')
+  const selectedFrame = MEMORY_GALLERY.find((frame) => frame.id === selectedFrameId) ?? null
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 768px), (pointer: coarse)')
     const update = () => setMobile(media.matches)
     media.addEventListener?.('change', update)
     window.addEventListener('orientationchange', update)
-    let resizeTimer
-    const refresh = () => {
-      clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(() => ScrollTrigger.refresh(), 120)
-    }
-    window.addEventListener('resize', refresh)
     return () => {
       media.removeEventListener?.('change', update)
       window.removeEventListener('orientationchange', update)
-      window.removeEventListener('resize', refresh)
-      clearTimeout(resizeTimer)
     }
   }, [])
 
-  useLayoutEffect(() => {
-    if (!webgl) return
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: stage.current,
-        start: 'top top',
-        end: mobile ? '+=450%' : '+=600%',
-        pin: true,
-        scrub: true,
-        onUpdate: (self) => {
-          scrollState.progress = self.progress
-          const next = self.progress < 0.08 ? 'intro' : self.progress > 0.94 ? 'reveal' : 'travel'
-          if (next !== lastPhase.current) {
-            lastPhase.current = next
-            setPhase(next)
-            if (next === 'reveal') chime()
-          }
-        },
-      })
-    }, stage)
-    return () => ctx.revert()
-  }, [webgl, mobile])
+  useEffect(() => () => {
+    scrollState.movementDirection = 0
+    scrollState.movementVelocity = 0
+    scrollState.isMemoryOpen = false
+  }, [])
 
   useEffect(() => () => setMusic(false), [])
+
+  const handleProgress = useCallback((_, nextPhase) => {
+    if (nextPhase === lastPhase.current) return
+    lastPhase.current = nextPhase
+    setPhase(nextPhase)
+    if (nextPhase === 'reveal') chime()
+  }, [])
+
+  const openMemory = useCallback((frame) => {
+    scrollState.movementDirection = 0
+    scrollState.movementVelocity = 0
+    scrollState.isMemoryOpen = true
+    setSelectedFrameId(frame.id)
+  }, [])
+
+  const closeMemory = useCallback(() => {
+    scrollState.isMemoryOpen = false
+    setSelectedFrameId(null)
+  }, [])
 
   const toggleMusic = async () => {
     const next = !music
     setMusicOn(next)
     await setMusic(next)
   }
-  const replay = () => {
-    setWished(false)
-    gsap.to(window, { scrollTo: 0, duration: 4, ease: 'power2.inOut' })
-  }
 
   if (!webgl) return <Fallback />
 
   return (
     <main>
-      <section ref={stage} className="relative h-[100svh] min-h-[320px] w-full overflow-hidden bg-cocoa">
+      <section className="relative h-[100svh] min-h-[320px] w-full overflow-hidden bg-cocoa">
         <ErrorBoundary>
-          <Suspense fallback={<div className="flex h-full items-center justify-center font-display text-2xl text-cream/80">Opening the doors...</div>}>
-            <Scene wished={wished} mobile={mobile} />
-          </Suspense>
+          <Scene
+            wished={wished}
+            mobile={mobile}
+            selectedFrameId={selectedFrameId}
+            onFrameSelect={openMemory}
+            onProgress={handleProgress}
+          />
         </ErrorBoundary>
-        <Overlay phase={phase} wished={wished} onWish={() => setWished(true)} onReplay={replay} />
+        <Overlay phase={phase} wished={wished} onWish={() => setWished(true)} />
         <MusicToggle on={music} onToggle={toggleMusic} />
+        <CameraControls disabled={Boolean(selectedFrame)} />
+        <MemoryCard frame={selectedFrame} onClose={closeMemory} />
       </section>
     </main>
   )

@@ -1,2 +1,11 @@
 // Shared mutable scroll value read inside the render loop (no React re-renders).
-export const scrollState = { progress: 0 }
+export const scrollState = {
+  progress: 0,
+  cameraPathProgress: 0,
+  movementDirection: 0,
+  movementVelocity: 0,
+  lookYaw: 0,
+  lookPitch: 0,
+  isMemoryOpen: false,
+  suppressFrameClickUntil: 0,
+}

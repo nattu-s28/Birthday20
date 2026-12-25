@@ -1,0 +1,198 @@
+import { FRAME_LAYOUT } from './MemoryGalleryConfig'
+
+const memories = [
+  {
+    image: new URL('../../images/optimized/1.webp', import.meta.url).href,
+    date: '27.09.2006',
+    caption: 'My Born Date',
+    description: 'It My Bornday🙂',
+  },
+  {
+    image: new URL('../../images/optimized/2.webp', import.meta.url).href,
+    date: '28.12.2006',
+    caption: 'Your Born Date',
+    description: "It's Your Born Date,The Queen🌍👸🏻Arrived on 28.12.2006 into the World🌍",
+  },
+  {
+    image: new URL('../../images/optimized/3.webp', import.meta.url).href,
+    date: '13.11.2021',
+    caption: 'First Step of Our Love',
+    description: "In 10th standard On 13.11.2021💔,Leave it...Now it's Alright",
+  },
+  {
+    image: new URL('../../images/optimized/4.webp', import.meta.url).href,
+    date: '20.12.2022',
+    caption: 'Our First Train Travel',
+    description: 'Our First Bus,Train Travel and Our First Together Trip is this,These are Never Unforgettable🥹',
+  },
+  {
+    image: new URL('../../images/optimized/5.webp', import.meta.url).href,
+    date: '27.12.2022',
+    caption: 'Your most painful day with me',
+    description: 'I Seen Your Pain on my Eyes💔One Of the Happiest and Painful Day in my Life🖤',
+  },
+  {
+    image: new URL('../../images/optimized/6.webp', import.meta.url).href,
+    date: '28.12.2022',
+    caption: 'Most Beautiful day in My Life',
+    description: 'Most beatiful Birthday Of You to me🎁,Most Talked Day with you💕,Most of time Together in this day😍,My First Birthday Gift On this Day🎁,Your Hair Touched First time on this Day🫠,First game played With you on this Day🎮...Inu sollitee Poven!Most Beautiful Day In My Life💓',
+  },
+  {
+    image: new URL('../../images/optimized/7.webp', import.meta.url).href,
+    date: '13.01.2024',
+    caption: 'Our Love Success Date',
+    description: "Most awaited day of my life🥺,My 5 years of love success day🥹,i'm the Wolrd's Most Happiest person on this day🖤🥹",
+  },
+  {
+    image: new URL('../../images/optimized/8.webp', import.meta.url).href,
+    date: '22.01.2024',
+    caption: 'Our Love Success Date',
+    description: 'Dreams Comes True On this Day🥹.That Word Heard By you in Face to Face On the First time💞',
+  },
+  {
+    image: new URL('../../images/optimized/9.webp', import.meta.url).href,
+    date: '07.02.2024',
+    caption: 'Our First kiss in your forehead',
+    description: 'Most Cutest Day,My First Flower to you On this Day🌹,My First Lovable Kiss in your forehead For the First time On this Day😘',
+  },
+  {
+    image: new URL('../../images/optimized/10.webp', import.meta.url).href,
+    date: '14.02.2024',
+    caption: 'I Gave the First flower from me',
+    description: 'My First Jasmine Flower for You On this Day🌼And I Placed the Flower on Your Head For the first Time On this Day😍',
+  },
+  {
+    image: new URL('../../images/optimized/11.webp', import.meta.url).href,
+    date: '16.02.2024',
+    caption: 'Our My first Peace In your Lap',
+    description: 'My Nostalgia Comes True On this Day My First Very Safest Feel And Peaceful Feel Felt On this Day On You Lap💞💕,Still My Heart Want this Everysecond🥹',
+  },
+  {
+    image: new URL('../../images/optimized/12.webp', import.meta.url).href,
+    date: '17.02.2024',
+    caption: 'Our First Hug',
+    description: "Our First Peaceful Moment for the 10 Miniutes On this Day🫂,A Safest Feel I Can't Express That By Words,That Beautiful Scenario Happened On this Day❤️🫂",
+  },
+  {
+    image: new URL('../../images/optimized/13.webp', import.meta.url).href,
+    date: '05.03.2024',
+    caption: 'Our First Longest Call',
+    description: 'Our First Longest Call For the 4 Hours 53 Miniutes 39 Seconds📲On this Day During the 12th English Public Exam Study Leave❤️',
+  },
+  {
+    image: new URL('../../images/optimized/14.webp', import.meta.url).href,
+    date: '11.06.2024',
+    caption: 'Our First Bus Travel',
+    description: 'My Most Fastest 1.5 Hours On this day🥹,A Empty Bus,Sitting together🚌,11 kilometer,No Distrub,Hands are Hold🤝How Can Express These Golden Moments These Happened On this Day🥹❤️',
+  },
+  {
+    image: new URL('../../images/optimized/15.webp', import.meta.url).href,
+    date: '09/24 - Till Now',
+    caption: 'Painful Days',
+    description: "Sorry For Everthing..!💔(Edha Pathi Edhum Pesa Nan Viurmbala Neeum Virumba Matta...!Its Not over By Just saying Sorry But I Still Waiting For Your Forgiveness and the Second And Last Chance to Live with you🛐)",
+  },
+  {
+    image: new URL('../../images/optimized/16.webp', import.meta.url).href,
+    date: '28.12.2024',
+    caption: 'Most painful birthday of yours to me',
+    description: "Most Painful Birthday of yours to me That Created By Own Me.Still I Can't Wish Like Our Older wishes On Our Birthdays The Only Reason Me...!Sorry For Everthing..!🖤",
+  },
+  {
+    image: new URL('../../images/optimized/17.webp', import.meta.url).href,
+    date: '13.01.2025',
+    caption: 'Your First Cry Heard by me',
+    description: 'Our First year Love Anniversary without you and For the First Time I Heard Your Cry,Who?Me Told you I Never Make You Cry Once,The Peak Of the Pain I Felt On this Day💔',
+  },
+  {
+    image: new URL('../../images/optimized/18.webp', import.meta.url).href,
+    date: '13.02.2025',
+    caption: 'My last Hope by letter',
+    description: 'The Unexpected Same Dress The Universe Made us Together❤️‍🩹.That Letter?!🧾',
+  },
+  {
+    image: new URL('../../images/optimized/19.webp', import.meta.url).href,
+    date: '13.04.2025',
+    caption: 'Unexpected Call from you',
+    description: 'My Foolest Mistake Forgive me,I Made this Only to know About you to from that girl but i never expected she act like this😔',
+  },
+  {
+    image: new URL('../../images/optimized/20.webp', import.meta.url).href,
+    date: '01.05.2025',
+    caption: 'My Visit for see you in your temple Festival',
+    description: "I Can't Express This,1am at coimbatore-7am at Bodi-then 10 am at theni-next day 4 am at coimbatore-6am at college->For See That 3 seconds Killing Eye Contact👀It Painfull but Happy Beacuse It's For You!❤️💫",
+  },
+  {
+    image: new URL('../../images/optimized/21.webp', import.meta.url).href,
+    date: '11.05.2025',
+    caption: 'Veerapandi festival with you',
+    description: "The Univese Made my Wish,Unexpected met at Veerapandi festival I followed you in Everwhere till you going to Home by Bus.The Peak of Madness i Felt from 11.57 pm to 4.00 am🏃,But It Not Painful Beacuse It's For you!🥹💞Only For You💯🌍",
+  },
+  {
+    image: new URL('../../images/optimized/22.webp', import.meta.url).href,
+    date: '27.09.2025',
+    caption: 'You called me for my birthday unexpected',
+    description: 'You🌍called Me Unexpected and talked 12.13 minites You Only Made my day Beautiful I So Happie On that Day❤️💞🖤',
+  },
+  {
+    image: new URL('../../images/optimized/23.webp', import.meta.url).href,
+    date: '20.10.2025',
+    caption: 'Diwali Visit For You',
+    description: "At Diwali We Almost same Dress Blue💙With White🤍The Universe Made us Together💞We Met each Other For that 1 sec💓(Nimathiya Vittuku Ponen🥹)It's For You🌍| I Hope This timeline Hits Infinite Memories On Upcoming Days🛐🥹",
+  },
+  {
+    image: new URL('../../images/optimized/24.webp', import.meta.url).href,
+    date: '28/12/2025',
+    caption: 'Your Pretty Birthday',
+    description: 'Your happiness was my favourite part of that day. Even today, every little moment brings back the sweetest memories. 🥹❤️',
+  },
+  {
+    image: new URL('../../images/optimized/new_1.webp', import.meta.url).href,
+    date: "February 14 – Valentine's Day",
+    caption: 'You Returned to Me',
+    description: "Valentine's Day became extra special when you came back into my life. The day my heart received the happiness it had been waiting for.",
+  },
+  {
+    image: new URL('../../images/optimized/new_2.webp', import.meta.url).href,
+    date: 'March 22',
+    caption: 'Our First Private Meet',
+    description: 'Our first private moment together, away from the rest of the world. A beautiful memory that will always stay close to my heart.',
+  },
+  {
+    image: new URL('../../images/optimized/new_3.webp', import.meta.url).href,
+    date: 'June 24',
+    caption: 'Our First Café Meet',
+    description: 'Our first time meeting at a café! Simple moments, endless smiles, and a memory I wish I could relive again and again.',
+  },
+  {
+    image: new URL('../../images/optimized/new_4.webp', import.meta.url).href,
+    date: 'November 8',
+    caption: 'Diwali Together',
+    description: 'Diwali became brighter with you around. Among all the lights and celebrations, your presence was my favourite happiness.',
+  },
+  {
+    image: new URL('../../images/optimized/new_5.webp', import.meta.url).href,
+    date: 'November 10',
+    caption: 'One More Moment Before CBE',
+    description: 'One last meet before leaving for Coimbatore. Neither of us wanted that moment to end, but the little time together became a beautiful memory.',
+  },
+  {
+    image: new URL('../../images/optimized/new_6.webp', import.meta.url).href,
+    date: 'December 7',
+    caption: '5th Semester Leave Meet – Part 1',
+    description: 'Another beautiful meeting during the semester holidays. Every second with you made an ordinary day feel extraordinary.',
+  },
+  {
+    image: new URL('../../images/optimized/new_7.webp', import.meta.url).href,
+    date: 'December 9',
+    caption: 'Your Last Exam Day',
+    description: 'Meeting you on your last exam day made the day even more special. Another precious memory added to our little story together.',
+  },
+]
+
+export const MEMORY_GALLERY = FRAME_LAYOUT.map((frame, index) => ({
+  ...frame,
+  ...memories[index],
+  fit: 'contain',
+  imagePosition: 'center',
+  captionAlignment: 'center',
+}))

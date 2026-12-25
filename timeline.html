@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Timeline</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sacramento&family=Poppins:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        /* Cosmic Theme Variables */
+        :root {
+            --bg-dark: #0a0014;
+            --bg-violet: #1a0033;
+            --neon-pink: #ff1493;
+            --neon-violet: #9d4edd;
+            --text-silver: #e0e0e0;
+            --text-pink: #ffc0cb;
+            --text-gold: #ffd700;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(circle at 50% 50%, var(--bg-violet) 0%, var(--bg-dark) 100%);
+            color: var(--text-silver);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Starfield Background */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(2px 2px at 20% 30%, white, transparent),
+                radial-gradient(2px 2px at 60% 70%, white, transparent),
+                radial-gradient(1px 1px at 50% 50%, white, transparent);
+            background-size: 200% 200%;
+            animation: twinkle 8s ease-in-out infinite;
+            opacity: 0.6;
+            pointer-events: none;
+            z-index: 0;
+            position: fixed;
+            /* Fix background */
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* Password Lock Screen */
+        #lockScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, var(--bg-violet) 0%, var(--bg-dark) 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            flex-direction: column;
+        }
+
+        .lock-container {
+            text-align: center;
+            padding: 50px;
+            background: rgba(26, 0, 51, 0.9);
+            border-radius: 20px;
+            border: 2px solid var(--neon-violet);
+            box-shadow: 0 0 40px rgba(157, 78, 221, 0.6);
+            max-width: 450px;
+            width: 90%;
+            animation: lockFadeIn 0.8s ease-out;
+            backdrop-filter: blur(10px);
+        }
+
+        .lock-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: lockPulse 2s ease-in-out infinite;
+            filter: drop-shadow(0 0 20px rgba(255, 20, 147, 0.6));
+        }
+
+        .lock-container h2 {
+            font-family: 'Sacramento', cursive;
+            font-size: 3rem;
+            color: var(--neon-pink);
+            text-shadow: 0 0 20px rgba(255, 20, 147, 0.5);
+            margin-bottom: 15px;
+        }
+
+        .lock-container p {
+            color: var(--text-gold);
+            margin-bottom: 30px;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+
+        #passwordInput {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.3rem;
+            border: 2px solid var(--neon-violet);
+            border-radius: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+            letter-spacing: 3px;
+        }
+
+        #passwordInput:focus {
+            outline: none;
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 25px rgba(255, 20, 147, 0.6);
+            transform: scale(1.02);
+        }
+
+        #passwordInput::placeholder {
+            letter-spacing: normal;
+        }
+
+        #unlockBtn {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.3rem;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-violet));
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(255, 20, 147, 0.5);
+            font-family: 'Poppins', sans-serif;
+        }
+
+        #unlockBtn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 30px rgba(255, 20, 147, 0.8);
+        }
+
+        #unlockBtn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        #unlockBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #errorMsg {
+            color: #ff4444;
+            margin-top: 20px;
+            font-weight: 600;
+            min-height: 24px;
+            font-size: 1.1rem;
+        }
+
+        .error-shake {
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            10%,
+            30%,
+            50%,
+            70%,
+            90% {
+                transform: translateX(-10px);
+            }
+
+            20%,
+            40%,
+            60%,
+            80% {
+                transform: translateX(10px);
+            }
+        }
+
+        @keyframes lockFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px) scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes lockPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.15);
+                opacity: 0.7;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeIn 1s ease-out;
+        }
+
+        h1 {
+            font-family: 'Sacramento', cursive;
+            font-size: 3.5rem;
+            color: var(--neon-pink);
+            text-shadow: 0 0 20px rgba(255, 20, 147, 0.5);
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            font-size: 1.2rem;
+            color: var(--text-gold);
+            letter-spacing: 1px;
+        }
+
+        /* Timeline Styles */
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        /* Vertical Line */
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 4px;
+            background: linear-gradient(to bottom, transparent, var(--neon-violet), var(--neon-pink), transparent);
+            transform: translateX(-50%);
+            box-shadow: 0 0 15px var(--neon-violet);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 40px;
+            /* Reduced spacing for density */
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            opacity: 0;
+            animation: slideIn 0.8s ease-out forwards;
+        }
+
+        /* Staggered animation for many items */
+        .timeline-item:nth-child(odd) {
+            animation-delay: 0.1s;
+        }
+
+        .timeline-item:nth-child(even) {
+            animation-delay: 0.2s;
+        }
+
+        /* 
+         * FLIP CARD STYLES 
+         */
+        .timeline-content {
+            position: relative;
+            width: 45%;
+            aspect-ratio: 1 / 1;
+            /* Make it square */
+            perspective: 1000px;
+            /* Enable 3D space */
+            cursor: pointer;
+        }
+
+        .content-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+        }
+
+        /* Hover Effect */
+        .timeline-content:hover .content-inner {
+            transform: rotateY(180deg);
+        }
+
+        .content-front,
+        .content-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(157, 78, 221, 0.2);
+            border: 2px solid var(--neon-violet);
+        }
+
+        .content-front {
+            background: rgba(26, 0, 51, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 2;
+            padding: 0;
+            /* Reset padding for full width borders */
+            justify-content: flex-start;
+            /* Stack from top */
+        }
+
+        .content-back {
+            background: #000;
+            transform: rotateY(180deg);
+            overflow: hidden;
+            padding: 0;
+            /* Remove padding for full image */
+            border-color: var(--neon-pink);
+        }
+
+        .content-back img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 13px;
+            /* Slightly less than container */
+            opacity: 0.8;
+            transition: opacity 0.3s;
+        }
+
+        .content-back:hover img {
+            opacity: 1;
+        }
+
+        /* Positioning content left/right */
+        .timeline-item:nth-child(odd) .timeline-content {
+            margin-right: auto;
+        }
+
+        .timeline-item:nth-child(even) .timeline-content {
+            margin-left: auto;
+        }
+
+        /* Align text based on side - CENTERED for this design */
+        .timeline-item:nth-child(odd) .content-front,
+        .timeline-item:nth-child(even) .content-front {
+            align-items: center;
+            text-align: center;
+        }
+
+
+        /* Dot on the line */
+        .timeline-dot {
+            position: absolute;
+            left: 50%;
+            top: 20px;
+            width: 20px;
+            height: 20px;
+            background: var(--text-gold);
+            border-radius: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 15px var(--text-gold);
+            z-index: 2;
+        }
+
+        .date {
+            font-family: 'Sacramento', cursive;
+            font-size: 1.8rem;
+            color: var(--neon-pink);
+            margin: 0;
+            width: 100%;
+            padding: 10px;
+            border-bottom: 2px solid var(--neon-pink);
+            flex: 0 0 auto;
+        }
+
+        .title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fff;
+            margin: 0;
+            width: 100%;
+            padding: 10px;
+            border-bottom: 2px solid var(--neon-pink);
+            flex: 0 0 auto;
+        }
+
+        .description {
+            font-size: 0.9rem;
+            color: var(--text-silver);
+            line-height: 1.4;
+            font-style: italic;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            width: 100%;
+            overflow-y: auto;
+        }
+
+        .back-btn {
+            display: block;
+            width: fit-content;
+            margin: 40px auto 0;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-violet));
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(255, 20, 147, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 20, 147, 0.6);
+        }
+
+        .final-message {
+            text-align: center;
+            margin-top: 80px;
+            padding: 30px;
+            border: 2px dashed var(--text-gold);
+            border-radius: 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .final-message h2 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--text-gold);
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.6), 0 0 25px rgba(255, 215, 0, 0.3);
+            letter-spacing: 2px;
+        }
+
+        .final-message p {
+            font-size: 1.2rem;
+            color: var(--text-pink);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 600px) {
+            .timeline::before {
+                left: 20px;
+            }
+
+            .timeline-item {
+                justify-content: flex-start;
+                padding-left: 50px;
+            }
+
+            .timeline-content {
+                width: 100%;
+                margin-right: 0 !important;
+                margin-left: 0 !important;
+            }
+
+            /* Reset alignment for mobile */
+            .timeline-item:nth-child(odd) .content-front,
+            .timeline-item:nth-child(even) .content-front {
+                align-items: center;
+                text-align: center;
+            }
+
+            .timeline-dot {
+                left: 20px;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            /* Scale down the 3D card on really small screens if necessary */
+            .card {
+                transform: scale(0.9);
+                transform-origin: center left;
+                margin: 0 auto;
+            }
+        }
+
+        /* ----------------------------------------------------
+           NEW TRUNKS 3D CARD STYLES 
+           ---------------------------------------------------- */
+        .card {
+            width: 300px;
+            height: 455px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0 36px;
+            perspective: 2500px;
+            cursor: pointer;
+            border-radius: 30px;
+            /* Ensure it fits in the timeline layout */
+            margin: 0 auto;
+        }
+
+        .cover-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .wrapper {
+            transition: all 0.5s;
+            position: absolute;
+            width: 100%;
+            z-index: -1;
+            background: #000;
+            border-radius: 30px;
+            box-shadow: rgba(0, 0, 0, 0.25) 0px 14px 28px, rgba(0, 0, 0, 0.22) 0px 10px 10px;
+        }
+
+        .wrapper img {
+            border-radius: 30px;
+            box-shadow: rgba(0, 0, 0, 0.25) 0px 14px 28px, rgba(0, 0, 0, 0.22) 0px 10px 10px;
+        }
+
+        .card:hover .wrapper {
+            transform: perspective(900px) translateY(-5%) rotateX(25deg) translateZ(0);
+            box-shadow: 2px 35px 32px -8px rgba(0, 0, 0, 0.75);
+            -webkit-box-shadow: 2px 35px 32px -8px rgba(0, 0, 0, 0.75);
+            -moz-box-shadow: 2px 35px 32px -8px rgba(0, 0, 0, 0.75);
+        }
+
+        .wrapper::before,
+        .wrapper::after {
+            content: "";
+            opacity: 0;
+            width: 100%;
+            height: 80px;
+            transition: all 0.5s;
+            border-radius: 30px;
+            position: absolute;
+            left: 0;
+            box-shadow: rgba(0, 0, 0, 0.25) 0px 14px 28px, rgba(0, 0, 0, 0.22) 0px 10px 10px;
+        }
+
+        .wrapper::before {
+            top: 0;
+            height: 100%;
+            background-image: linear-gradient(to top, transparent 46%, rgba(12, 13, 19, 0.5) 68%, rgba(12, 13, 19) 97%);
+        }
+
+        .wrapper::after {
+            bottom: 0;
+            opacity: 1;
+            background-image: linear-gradient(to bottom, transparent 46%, rgba(12, 13, 19, 0.5) 68%, rgba(12, 13, 19) 97%);
+        }
+
+        .card:hover .wrapper::before,
+        .wrapper::after {
+            opacity: 1;
+        }
+
+        .card:hover .wrapper::after {
+            height: 120px;
+        }
+
+        .logo {
+            width: 100%;
+            transition: transform 0.5s;
+            position: absolute;
+            bottom: 10px;
+        }
+
+        .card:hover .logo {
+            transform: translate3d(0%, -50px, 100px);
+        }
+
+        .card:hover .cover-image {
+            opacity: 0.3;
+        }
+
+        .character {
+            width: 100%;
+            opacity: 0;
+            transition: all 0.5s;
+            filter: drop-shadow(2px 2px 2px #000);
+            position: absolute;
+            z-index: -1;
+        }
+
+        .card:hover .character {
+            opacity: 1;
+            transform: translate3d(5%, -20%, 670px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Password Lock Screen -->
+    <div id="lockScreen">
+        <div class="lock-container">
+            <div class="lock-icon">🔒</div>
+            <h2>Protected Timeline</h2>
+            <p>Enter the secret key to unlock our memories</p>
+            <input type="password" id="passwordInput" placeholder="Enter the Pass You Know it" autocomplete="off">
+            <button id="unlockBtn" onclick="attemptUnlock()">Unlock 🔓</button>
+            <div id="errorMsg"></div>
+        </div>
+    </div>
+
+    <!-- Timeline Audio -->
+    <audio id="timeline-audio" src="Audio/Song2.mpeg" loop preload="auto"></audio>
+
+    <div class="container" id="mainContent" style="display: none;">
+        <header>
+            <h1>Our Loveline</h1>
+        </header>
+
+        <div class="timeline">
+            <!-- 2006 -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">27.09.2006</div>
+                            <div class="title">My Born Date</div>
+                            <div class="description">It My Bornday🙂</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/1.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">28.12.2006</div>
+                            <div class="title">Your Born Date</div>
+                            <div class="description">It's Your Born Date,The Queen🌍👸🏻Arrived on 28.12.2006 into the World🌍</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/2.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2021 -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">13.11.2021</div>
+                            <div class="title">First Step of Our Love</div>
+                            <div class="description">In 10th standard On 13.11.2021💔,Leave it...Now it's Alright</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/3.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2022 -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">20.12.2022</div>
+                            <div class="title">Our First Train Travel</div>
+                            <div class="description">Our First Bus,Train Travel and Our First Together Trip is this,These are Never Unforgettable🥹</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/4.jpg" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">27.12.2022</div>
+                            <div class="title">Your most painful day with me</div>
+                            <div class="description">I Seen Your Pain on my Eyes💔One Of the Happiest and Painful Day in my Life🖤</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/5.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">28.12.2022</div>
+                            <div class="title">Most Beautiful day in My Life</div>
+                            <div class="description">Most beatiful Birthday Of You to me🎁,Most Talked Day with you💕,Most of time Together in this day😍,My First Birthday Gift On this Day🎁,Your Hair Touched First time on this Day🫠,First game played With you on this Day🎮...Inu sollitee Poven!Most Beautiful Day In My Life💓</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/6.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2024 -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">13.01.2024</div>
+                            <div class="title">Our Love Success Date</div>
+                            <div class="description">Most awaited day of my life🥺,My 5 years of love success day🥹,i'm the Wolrd's Most Happiest person on this day🖤🥹</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/7.jpg" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">22.01.2024</div>
+                            <div class="title">Our Love Success Date</div>
+                            <div class="description">Dreams Comes True On this Day🥹.That Word Heard By you in Face to Face On the First time💞</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/8.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">07.02.2024</div>
+                            <div class="title">Our First kiss in your forehead</div>
+                            <div class="description">Most Cutest Day,My First Flower to you On this Day🌹,My First Lovable Kiss in your forehead For the First time On this Day😘</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/9.jpg" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">14.02.2024</div>
+                            <div class="title">I Gave the First flower from me</div>
+                            <div class="description">My First Jasmine Flower for You On this Day🌼And I Placed the Flower on Your Head For the first Time On this Day😍</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/10.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">16.02.2024</div>
+                            <div class="title">Our My first Peace In your Lap</div>
+                            <div class="description">My Nostalgia Comes True On this Day My First Very Safest Feel And Peaceful Feel Felt On this Day On You Lap💞💕,Still My Heart Want this Everysecond🥹</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/11.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">17.02.2024</div>
+                            <div class="title">Our First Hug</div>
+                            <div class="description">Our First Peaceful Moment for the 10 Miniutes On this Day🫂,A Safest Feel I Can't Express That By Words,That Beautiful Scenario Happened On this Day❤️🫂</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/12.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">05.03.2024</div>
+                            <div class="title">Our First Longest Call</div>
+                            <div class="description">Our First Longest Call For the 4 Hours 53 Miniutes 39 Seconds📲On this Day During the 12th English Public Exam Study Leave❤️</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/13.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">11.06.2024</div>
+                            <div class="title">Our First Bus Travel</div>
+                            <div class="description">My Most Fastest 1.5 Hours On this day🥹,A Empty Bus,Sitting together🚌,11 kilometer,No Distrub,Hands are Hold🤝How Can Express These Golden Moments These Happened On this Day🥹❤️</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/14.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">09/24 - Till Now</div>
+                            <div class="title">Painful Days</div>
+                            <div class="description">Sorry For Everthing..!💔(Edha Pathi Edhum Pesa Nan Viurmbala Neeum Virumba Matta...!Its Not over By Just saying Sorry But I Still Waiting For Your Forgiveness and the Second And Last Chance to Live with you🛐)</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/15.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">28.12.2024</div>
+                            <div class="title">Most painful birthday of yours to me</div>
+                            <div class="description">Most Painful Birthday of yours to me That Created By Own Me.Still I Can't Wish Like Our Older wishes On Our Birthdays The Only Reason Me...!Sorry For Everthing..!🖤</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/16.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">13.01.2025</div>
+                            <div class="title">Your First Cry Heard by me</div>
+                            <div class="description">Our First year Love Anniversary without you and For the First Time I Heard Your Cry,Who?Me Told you I Never Make You Cry Once,The Peak Of the Pain I Felt On this Day💔</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/17.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">13.02.2025</div>
+                            <div class="title">My last Hope by letter</div>
+                            <div class="description">The Unexpected Same Dress The Universe Made us Together❤️‍🩹.That Letter?!🧾</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/18.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">13.04.2025</div>
+                            <div class="title">Unexpected Call from you</div>
+                            <div class="description">My Foolest Mistake Forgive me,I Made this Only to know About you to from that girl but i never expected she act like this😔</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/19.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">01.05.2025</div>
+                            <div class="title">My Visit for see you in your temple Festival</div>
+                            <div class="description">I Can't Express This,1am at coimbatore-7am at Bodi-then 10 am at theni-next day 4 am at coimbatore-6am at college->For See That 3 seconds Killing Eye Contact👀It Painfull but Happy Beacuse It's For You!❤️💫</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/20.jpg" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">11.05.2025</div>
+                            <div class="title">Veerapandi festival with you</div>
+                            <div class="description">The Univese Made my Wish,Unexpected met at Veerapandi festival I followed you in Everwhere till you going to Home by Bus.The Peak of Madness i Felt from 11.57 pm to 4.00 am🏃,But It Not Painful Beacuse It's For you!🥹💞Only For You💯🌍</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/21.jpg" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">27.09.2025</div>
+                            <div class="title">You called me for my birthday unexpected</div>
+                            <div class="description">You🌍called Me Unexpected and talked 12.13 minites You Only Made my day Beautiful I So Happie On that Day❤️💞🖤</div>
+                        </div>
+                        <div class="content-back">
+                            <img src="images/22.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <div class="content-inner">
+                        <div class="content-front">
+                            <div class="date">20.10.2025</div>
+                            <div class="title">Diwali Visit For You</div>
+                            <div class="description">At Diwali We Almost same Dress Blue💙With White🤍The Universe Made us Together💞We Met each Other For that 1 sec💓(Nimathiya Vittuku Ponen🥹)It's For You🌍| I Hope This timeline Hits Infinite Memories On Upcoming Days🛐🥹</div>   
+                        </div>
+                        <div class="content-back">
+                            <img src="images/23.png" alt="Memory">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <!-- Special 3D Trunks Card -->
+                <div class="card">
+                    <!-- Cover image Code -->
+                    <div class="wrapper">
+                        <img src="images/l1.png" class="cover-image" alt="Cover" />
+                    </div>
+
+                    <!-- Logo Code -->
+                    <img src="images/l3.png" class="logo" alt="Dragon Ball Z" />
+
+                    <!-- Character image Code -->
+                    <img src="images/l2.png" class="character" alt="Trunks" />
+                </div>
+            </div>
+        </div>
+
+        <div class="final-message">
+            <h2>Wish You Happiest Birthday Mah🌍,I Hope You Will Like This🥹</h2>
+            <h2>YESTERDAY - TODAY - TOMMORROW</h2>
+            <p>Everywhere,Everything,Everytime I'm here for only you❤️</p>
+        </div>
+
+        <a href="wish.html" class="back-btn">My Wish →</a>
+    </div>
+
+    <script>
+        // SHA-256 Hash of the correct password
+        const CORRECT_HASH = "3fdba35f04dc8c462986c992bcf875546257113072a909c162f7e470e581e278";
+        // Obfuscated password for fallback (mobile compatibility)
+        const _0x4a2b = ['MTM='];
+        const CP = atob(_0x4a2b[0]);
+
+        /**
+         * Hash a string using SHA-256
+         * @param {string} str - String to hash
+         * @returns {Promise<string>} - Hex string of the hash
+         */
+        async function sha256(str) {
+            try {
+                // Check if crypto.subtle is available
+                if (!window.crypto || !window.crypto.subtle) {
+                    console.log('crypto.subtle not available, using fallback');
+                    return null;
+                }
+
+                const buffer = new TextEncoder().encode(str);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            } catch (error) {
+                console.log('Hashing error:', error);
+                return null;
+            }
+        }
+
+        /**
+         * Attempt to unlock the timeline with user-provided password
+         */
+        async function attemptUnlock() {
+            const passwordInput = document.getElementById('passwordInput');
+            const errorMsg = document.getElementById('errorMsg');
+            const unlockBtn = document.getElementById('unlockBtn');
+            const lockContainer = document.querySelector('.lock-container');
+            const password = passwordInput.value.trim();
+
+            // Clear previous errors
+            errorMsg.textContent = '';
+            lockContainer.classList.remove('error-shake');
+
+            // Validate input
+            if (!password) {
+                errorMsg.textContent = '❌ Please enter the password';
+                lockContainer.classList.add('error-shake');
+                return;
+            }
+
+            // Disable button during validation
+            unlockBtn.disabled = true;
+            unlockBtn.textContent = 'Checking...';
+
+            try {
+                let isCorrect = false;
+
+                // Try hash-based validation first
+                const enteredHash = await sha256(password);
+
+                if (enteredHash) {
+                    // Hash available - use secure comparison
+                    isCorrect = (enteredHash === CORRECT_HASH);
+                    console.log('Using hash validation');
+                } else {
+                    // Fallback to direct comparison for mobile/non-HTTPS
+                    isCorrect = (password === CP);
+                    console.log('Using direct password validation (fallback)');
+                }
+
+                // Compare passwords
+                if (isCorrect) {
+                    // SUCCESS! Password is correct
+                    errorMsg.style.color = '#4caf50';
+                    errorMsg.textContent = '✅ Unlocking...';
+
+                    // Start timeline music with better mobile support
+                    const timelineAudio = document.getElementById('timeline-audio');
+                    let audioPlaying = false;
+
+                    function playTimelineAudio() {
+                        if (!audioPlaying && timelineAudio) {
+                            timelineAudio.play()
+                                .then(() => {
+                                    audioPlaying = true;
+                                    console.log('Timeline audio playing');
+                                })
+                                .catch(err => {
+                                    console.log('Audio play failed:', err);
+                                });
+                        }
+                    }
+
+                    // Try to play immediately
+                    playTimelineAudio();
+
+                    // Add interaction listeners for mobile fallback
+                    const events = ['click', 'touchstart', 'touchend', 'scroll'];
+                    events.forEach(event => {
+                        document.addEventListener(event, function handler() {
+                            playTimelineAudio();
+                            if (audioPlaying) {
+                                events.forEach(e => {
+                                    document.removeEventListener(e, handler);
+                                });
+                            }
+                        }, { passive: true, once: false });
+                    });
+
+                    // Fade out lock screen
+                    setTimeout(() => {
+                        document.getElementById('lockScreen').style.opacity = '0';
+                        document.getElementById('lockScreen').style.transition = 'opacity 0.8s ease';
+
+                        setTimeout(() => {
+                            document.getElementById('lockScreen').style.display = 'none';
+                            document.getElementById('mainContent').style.display = 'block';
+                            document.getElementById('mainContent').style.animation = 'fadeIn 1s ease-out';
+
+                            // Try playing again after content is visible
+                            setTimeout(playTimelineAudio, 100);
+                        }, 800);
+                    }, 500);
+
+                } else {
+                    // WRONG PASSWORD
+                    errorMsg.textContent = '❌ Wrong password! Try again';
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                    lockContainer.classList.add('error-shake');
+
+                    // Re-enable button
+                    unlockBtn.disabled = false;
+                    unlockBtn.textContent = 'Unlock 🔓';
+                }
+            } catch (error) {
+                console.error('Hash error:', error);
+                errorMsg.textContent = '❌ An error occurred. Please try again.';
+                unlockBtn.disabled = false;
+                unlockBtn.textContent = 'Unlock 🔓';
+            }
+        }
+
+        // Enter key support
+        document.addEventListener('DOMContentLoaded', function () {
+            const passwordInput = document.getElementById('passwordInput');
+
+            // Allow Enter key to submit
+            passwordInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    attemptUnlock();
+                }
+            });
+
+            // Auto-focus on password field
+            passwordInput.focus();
+        });
+    </script>
+
+</body>
+
+</html>
