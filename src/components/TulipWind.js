@@ -24,27 +24,34 @@ uniform float uTulipBendScale;
 varying float vTulipPetalHeight;
 varying vec2 vTulipUv;
 
+float tulipPhaseAt(mat4 objectMatrix) {
+  return dot(objectMatrix[3].xyz, vec3(0.37, 0.29, 0.23)) + uTulipPartPhase;
+}
+
 vec2 tulipWindAt(vec3 p, mat4 objectMatrix) {
   vec3 localX = normalize(objectMatrix[0].xyz);
   vec3 localZ = normalize(objectMatrix[2].xyz);
   vec2 worldWind = uTulipWindDirection;
   worldWind.y += uTulipScrollWind;
-  vec2 root = objectMatrix[3].xz;
-  float phase = dot(root, vec2(0.37, 0.23)) + uTulipPartPhase;
+  float phase = tulipPhaseAt(objectMatrix);
   float plantHeight = clamp((p.y - uTulipPlantMinY) / max(uTulipPlantHeight, 0.001), 0.0, 1.0);
-  float gust = 0.78 + 0.22 * sin(uTulipTime * 0.41 + phase * 0.63);
-  float turbulence = 1.0 + 0.08 * sin(uTulipTime * 1.73 + phase * 1.31 + p.y * 0.67);
-  float heightGain = 0.78 + 0.22 * plantHeight;
+  float gust = 0.72 + 0.28 * sin(uTulipTime * 0.58 + phase * 0.71);
+  float turbulence = 1.0 + 0.16 * sin(uTulipTime * 2.15 + phase * 1.43 + p.y * 0.67);
+  float heightGain = 0.76 + 0.24 * plantHeight;
   vec2 wind = vec2(dot(worldWind, localX.xz), dot(worldWind, localZ.xz));
+  vec3 localY = normalize(objectMatrix[1].xyz);
+  // Keep vertical/front-facing tulips & leaves gently alive even when localZ points along world Y
+  float frontBreeze = 0.55 * abs(localY.z);
+  wind.y += sin(uTulipTime * 1.08 + phase * 1.12) * frontBreeze;
   wind *= uTulipWindStrength * gust * turbulence * heightGain;
   float hanging = 1.0 - step(0.0, objectMatrix[1].y);
-  float pendulum = sin(uTulipTime * 0.72 + phase) * (0.08 * uTulipWindStrength * hanging);
-  wind += vec2(pendulum, -pendulum * 0.38);
+  float pendulum = sin(uTulipTime * 0.82 + phase) * (0.11 * uTulipWindStrength * hanging);
+  wind += vec2(pendulum, -pendulum * 0.42);
 
   vec2 pointerDelta = objectMatrix[3].xy - uTulipPointer;
-  float nearPointer = (1.0 - smoothstep(0.25, 2.15, length(pointerDelta))) * uTulipInteraction;
+  float nearPointer = (1.0 - smoothstep(0.25, 2.25, length(pointerDelta))) * uTulipInteraction;
   float pushSide = sign(pointerDelta.x);
-  vec2 pushWorld = vec2(pushSide * 0.24, 0.0);
+  vec2 pushWorld = vec2(pushSide * 0.28, 0.0);
   wind += vec2(dot(pushWorld, localX.xz), dot(pushWorld, localZ.xz)) * nearPointer;
   return wind;
 }
@@ -54,21 +61,39 @@ vec3 tulipBendPosition(vec3 p, mat4 objectMatrix, vec2 wind) {
 
   float plantT = clamp((p.y - uTulipPlantMinY) / max(uTulipPlantHeight, 0.001), 0.0, 1.0);
   float plantCurve = plantT * plantT;
-  vec2 bend = wind * (2.05 * plantCurve * uTulipBendScale);
-  float phase = dot(objectMatrix[3].xz, vec2(0.37, 0.23)) + uTulipPartPhase;
+  float phase = tulipPhaseAt(objectMatrix);
+  float breezeScale = max(uTulipWindStrength, 0.14);
+  vec2 bend = wind * (2.35 * plantCurve * uTulipBendScale);
+  // Subtle omnidirectional air sway so stems/heads never look frozen when gust pauses
+  bend += vec2(
+    sin(uTulipTime * 1.18 + phase) * 0.085,
+    cos(uTulipTime * 0.94 + phase * 1.27) * 0.06
+  ) * (plantCurve * breezeScale * uTulipBendScale);
 
   if (uTulipRole > 1.5 && uTulipRole < 2.5) {
     float leafT = clamp((p.y - uTulipPartMinY) / max(uTulipPartHeight, 0.001), 0.0, 1.0);
     float leafCurve = leafT * leafT;
-    vec2 flutterAxis = vec2(-wind.y, wind.x);
-    bend += wind * (0.82 * leafCurve * uTulipBendScale);
-    bend += flutterAxis * sin(uTulipTime * 2.35 + phase + p.x * 1.7 + p.y * 0.43) * (0.22 * leafT * uTulipBendScale);
+    vec2 perp = vec2(-wind.y, wind.x);
+    float perpLen = length(perp);
+    vec2 flutterAxis = perpLen > 0.0001 ? perp / perpLen : vec2(1.0, 0.0);
+    float leafWave = sin(uTulipTime * 2.85 + phase + p.x * 1.9 + p.y * 0.55);
+    float leafMicro = cos(uTulipTime * 4.1 + phase * 1.7 + p.y * 1.2);
+    bend += wind * (1.28 * leafCurve * uTulipBendScale);
+    bend += flutterAxis * (leafWave * 0.34 + leafMicro * 0.12) * (leafCurve * breezeScale * uTulipBendScale + 0.045 * leafT * uTulipBendScale);
+    p.y -= 0.055 * leafCurve * length(bend);
   } else if (uTulipRole > 2.5) {
+    // Anchor each petal base at uTulipPartMinY so petals stay locked to the stem tip
+    float petalT = clamp((p.y - uTulipPartMinY) / max(uTulipPartHeight, 0.001), 0.0, 1.0);
     float petalEdge = clamp(length(p.xz - uTulipPartCenter.xz) / max(uTulipPartRadius, 0.001), 0.0, 1.0);
-    bend += wind * sin(uTulipTime * 1.65 + phase + p.y * 1.8) * (0.18 * petalEdge * uTulipBendScale);
+    float rimMask = petalT * (0.45 + 0.55 * petalEdge);
+    bend += wind * sin(uTulipTime * 2.05 + phase + p.y * 1.9) * (0.28 * rimMask * uTulipBendScale);
+    bend += vec2(
+      sin(uTulipTime * 2.45 + phase * 1.35 + p.x * 2.1),
+      cos(uTulipTime * 1.85 + phase * 0.92 + p.z * 2.1)
+    ) * (0.048 * rimMask * breezeScale * uTulipBendScale);
   } else {
     vec2 flutterAxis = vec2(-wind.y, wind.x);
-    bend += flutterAxis * sin(uTulipTime * 1.05 + phase + p.y * 0.28) * (0.035 * plantCurve * uTulipBendScale);
+    bend += flutterAxis * sin(uTulipTime * 1.25 + phase + p.y * 0.32) * (0.075 * plantCurve * uTulipBendScale);
   }
 
   p.xz += bend;
@@ -79,11 +104,11 @@ vec3 tulipBendNormal(vec3 n, vec3 p, vec2 wind) {
   if (uTulipRole < 0.5) return n;
 
   float plantT = clamp((p.y - uTulipPlantMinY) / max(uTulipPlantHeight, 0.001), 0.0, 1.0);
-  vec2 slope = wind * (3.3 * plantT * uTulipBendScale / max(uTulipPlantHeight, 0.001));
+  vec2 slope = wind * (3.6 * plantT * uTulipBendScale / max(uTulipPlantHeight, 0.001));
 
   if (uTulipRole > 1.5 && uTulipRole < 2.5) {
     float leafT = clamp((p.y - uTulipPartMinY) / max(uTulipPartHeight, 0.001), 0.0, 1.0);
-    slope += wind * (1.64 * leafT * uTulipBendScale / max(uTulipPartHeight, 0.001));
+    slope += wind * (2.25 * leafT * uTulipBendScale / max(uTulipPartHeight, 0.001));
   }
 
   n.x -= slope.x * n.y;
@@ -143,7 +168,7 @@ export function attachWindShader(material, part, plantBounds, windUniforms, dept
         )
     }
   }
-  material.customProgramCacheKey = () => `tulip-wind-v1-${depthOnly ? 'depth' : 'surface'}`
+  material.customProgramCacheKey = () => `tulip-wind-v2-${depthOnly ? 'depth' : 'surface'}`
   material.needsUpdate = true
 }
 

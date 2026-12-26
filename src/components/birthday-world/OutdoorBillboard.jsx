@@ -6,8 +6,34 @@ import {
   BILLBOARD_VIDEO_URL,
   BIRTHDAY_NICKNAMES,
 } from './worldConfig'
+import { MINI_CARD_URLS } from '../../lib/miniCardImages'
 
 const NICKNAME_CYCLE = 3.2
+const PHOTO_HOLD_SEC = 4.2
+const PHOTO_FADE_SEC = 1.1
+
+function drawCoverImage(ctx, img, w, h, alpha, zoom = 1) {
+  if (!img?.complete || !img.naturalWidth || !img.naturalHeight || alpha <= 0.005) return
+  const imgRatio = img.naturalWidth / img.naturalHeight
+  const boxRatio = w / h
+  let dw = w
+  let dh = h
+  if (imgRatio > boxRatio) {
+    dh = h
+    dw = h * imgRatio
+  } else {
+    dw = w
+    dh = w / imgRatio
+  }
+  dw *= zoom
+  dh *= zoom
+  const dx = (w - dw) * 0.5
+  const dy = (h - dh) * 0.5
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.drawImage(img, dx, dy, dw, dh)
+  ctx.restore()
+}
 
 function drawHeart(ctx, x, y, size, color, alpha) {
   ctx.save()
@@ -48,7 +74,7 @@ function createParticles(count) {
   return items
 }
 
-function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList) {
+function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList, slideState) {
   // Deep romantic velvet backdrop with breathing glow
   const pulse = 0.5 + 0.5 * Math.sin(time * 0.9)
   const bg = ctx.createLinearGradient(0, 0, w, h)
@@ -58,6 +84,21 @@ function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList) {
   bg.addColorStop(1, '#190817')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, w, h)
+
+  // Continuous smooth full-screen looping mini-cards background at 40% opacity
+  if (slideState?.curImg) {
+    const localT = slideState.elapsed
+    const fadeStart = PHOTO_HOLD_SEC - PHOTO_FADE_SEC
+    const zoom = 1.0 + (localT / PHOTO_HOLD_SEC) * 0.06
+    if (localT >= fadeStart && slideState.nextImg?.complete) {
+      const f = Math.min(1, (localT - fadeStart) / PHOTO_FADE_SEC)
+      const ease = f * f * (3 - 2 * f)
+      drawCoverImage(ctx, slideState.curImg, w, h, 0.4 * (1 - ease), zoom)
+      drawCoverImage(ctx, slideState.nextImg, w, h, 0.4 * ease, 1.0 + ease * 0.015)
+    } else {
+      drawCoverImage(ctx, slideState.curImg, w, h, 0.4, zoom)
+    }
+  }
 
   // Soft ambient radial glow behind main text
   const glow = ctx.createRadialGradient(
@@ -123,12 +164,18 @@ function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList) {
   ctx.fillText('28  •  12  •  2026', w * 0.5, h * 0.15)
   ctx.restore()
 
-  // Top greeting in flowing Love cursive font
+  // Top greeting in Quiska-style curled serif font
   ctx.save()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  const greetingSize = Math.round(h * 0.19)
-  ctx.font = `${greetingSize}px "Great Vibes", "Segoe Script", "Brush Script MT", cursive`
+  const fontStack = '"Quiska", "Emilys Candy", Georgia, serif'
+  let greetingSize = Math.round(h * 0.16)
+  ctx.font = `${greetingSize}px ${fontStack}`
+  const gMeasured = ctx.measureText('Happiest Birthday').width
+  if (gMeasured > w * 0.86) {
+    greetingSize = Math.max(Math.round(h * 0.1), Math.floor(greetingSize * ((w * 0.86) / gMeasured)))
+    ctx.font = `${greetingSize}px ${fontStack}`
+  }
   const titleScale = 1 + Math.sin(time * 1.4) * 0.02
   ctx.translate(w * 0.5, h * 0.34)
   ctx.scale(titleScale, titleScale)
@@ -188,13 +235,14 @@ function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList) {
   ctx.textBaseline = 'middle'
 
   // Auto-fit font size for longer nicknames so nothing ever clips
-  let nickSize = Math.round(h * 0.22)
-  ctx.font = `${nickSize}px "Great Vibes", "Segoe Script", "Brush Script MT", cursive`
-  const maxTextW = w * 0.8
+  const nickFontStack = '"Quiska", "Emilys Candy", Georgia, serif'
+  let nickSize = Math.round(h * 0.185)
+  ctx.font = `${nickSize}px ${nickFontStack}`
+  const maxTextW = w * 0.82
   const measured = ctx.measureText(nickname).width
   if (measured > maxTextW) {
-    nickSize = Math.max(Math.round(h * 0.11), Math.floor(nickSize * (maxTextW / measured)))
-    ctx.font = `${nickSize}px "Great Vibes", "Segoe Script", "Brush Script MT", cursive`
+    nickSize = Math.max(Math.round(h * 0.095), Math.floor(nickSize * (maxTextW / measured)))
+    ctx.font = `${nickSize}px ${nickFontStack}`
   }
 
   ctx.shadowColor = 'rgba(255, 198, 128, 0.82)'
@@ -212,7 +260,7 @@ function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList) {
   ctx.save()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = `${Math.round(h * 0.068)}px "Great Vibes", "Segoe Script", cursive`
+  ctx.font = `${Math.round(h * 0.062)}px "Quiska", "Emilys Candy", Georgia, serif`
   ctx.fillStyle = 'rgba(255, 228, 214, 0.88)'
   ctx.shadowColor = 'rgba(255, 170, 200, 0.45)'
   ctx.shadowBlur = h * 0.025
@@ -253,6 +301,33 @@ export default function OutdoorBillboard({ mobile, welcomeStarted }) {
   const [videoTexture, setVideoTexture] = useState(null)
   const animTime = useRef(0)
   const frameAccum = useRef(0)
+  // Sliding 2-image cache keeps memory flat over unlimited looping (never decodes all 39 at once)
+  const slideRef = useRef({ index: 0, elapsed: 0, curImg: null, nextImg: null })
+
+  useEffect(() => {
+    if (!MINI_CARD_URLS.length) return undefined
+    let alive = true
+    const loadImg = (url) => {
+      const img = new Image()
+      img.decoding = 'async'
+      img.src = url
+      return img
+    }
+    const st = slideRef.current
+    st.index = 0
+    st.elapsed = 0
+    st.curImg = loadImg(MINI_CARD_URLS[0])
+    st.nextImg = loadImg(MINI_CARD_URLS[1 % MINI_CARD_URLS.length])
+
+    return () => {
+      alive = false
+      if (st.curImg) st.curImg.src = ''
+      if (st.nextImg) st.nextImg.src = ''
+      st.curImg = null
+      st.nextImg = null
+      void alive
+    }
+  }, [])
 
   const canvasData = useMemo(() => {
     const w = mobile ? 640 : 960
@@ -328,6 +403,24 @@ export default function OutdoorBillboard({ mobile, welcomeStarted }) {
     if (videoTexture) return
     const dt = Math.min(delta, 0.05)
     animTime.current += dt
+
+    // Advance sliding 2-image slideshow smoothly (only 2 images kept decoded in memory)
+    const st = slideRef.current
+    if (MINI_CARD_URLS.length && st.curImg) {
+      st.elapsed += dt
+      if (st.elapsed >= PHOTO_HOLD_SEC) {
+        st.elapsed -= PHOTO_HOLD_SEC
+        st.index = (st.index + 1) % MINI_CARD_URLS.length
+        const nextUrl = MINI_CARD_URLS[(st.index + 1) % MINI_CARD_URLS.length]
+        if (st.curImg) st.curImg.src = ''
+        st.curImg = st.nextImg
+        const preload = new Image()
+        preload.decoding = 'async'
+        preload.src = nextUrl
+        st.nextImg = preload
+      }
+    }
+
     frameAccum.current += dt
     const targetInterval = mobile ? 1 / 20 : 1 / 30
     if (frameAccum.current < targetInterval) return
@@ -339,6 +432,7 @@ export default function OutdoorBillboard({ mobile, welcomeStarted }) {
       animTime.current,
       canvasData.particles,
       BIRTHDAY_NICKNAMES,
+      st,
     )
     canvasData.texture.needsUpdate = true
   })

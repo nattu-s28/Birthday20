@@ -21,6 +21,50 @@ button:focus-visible { outline: 2px solid #d9b06a; outline-offset: 3px; }
   animation-iteration-count: infinite;
 }
 
+/* Layered GPU-friendly 3D extruded typography for the final birthday wish screen */
+.wish-3d-wrap {
+  perspective: 900px;
+}
+
+.wish-text-3d {
+  font-family: 'Quiska', 'Emilys Candy', Georgia, serif;
+  transform: translateZ(0) rotateX(6deg);
+  text-shadow:
+    0 1px 0 #8a3556,
+    0 2px 0 #702644,
+    0 3px 0 #581b34,
+    0 4px 0 #421125,
+    0 5px 0 #2d0918,
+    0 8px 18px rgba(0, 0, 0, 0.72),
+    0 0 26px rgba(255, 130, 180, 0.48);
+}
+
+.wish-text-3d-title {
+  color: #ffe3ee;
+  text-shadow:
+    0 1px 0 #c94e7b,
+    0 2px 0 #a93b64,
+    0 3px 0 #86294c,
+    0 4px 0 #661c38,
+    0 5px 0 #481126,
+    0 6px 0 #2f0918,
+    0 10px 24px rgba(0, 0, 0, 0.78),
+    0 0 34px rgba(255, 118, 174, 0.65);
+}
+
+.wish-text-3d-gold {
+  color: #ffebb8;
+  text-shadow:
+    0 1px 0 #c99235,
+    0 2px 0 #a67423,
+    0 3px 0 #825715,
+    0 4px 0 #603e0b,
+    0 5px 0 #402805,
+    0 6px 0 #291802,
+    0 10px 24px rgba(0, 0, 0, 0.8),
+    0 0 32px rgba(255, 196, 86, 0.62);
+}
+
 @keyframes confetti-fall {
   0% { transform: translate3d(0, -40px, 0) rotate(0deg); opacity: 1; }
   80% { opacity: 1; }

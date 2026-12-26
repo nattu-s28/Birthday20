@@ -1,14 +1,91 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { playButtonSoft } from '../../lib/audio'
+import { MINI_CARD_URLS } from '../../lib/miniCardImages'
 
 const MESSAGE_LINES = [
-  'Happy 20th Birthday, En Thangameeee❤️🥹',
-  'You are not just a part of my life; you are a part of every dream, every prayer, and every heartbeat I carry within me. 🫂',
-  'If I could live a thousand lifetimes, I would still wish to find you in every one of them. 🌍❤️',
-  'No matter what tomorrow holds, a piece of my heart will always wish for your happiness, your smile, and your beautiful life. 🥺💕',
-  'Once Again Wish you Many More Happiest Birthday Dii En Alagiiiiiiiiiiiiii🌍',
+  'Happy 20th Birthday Dii, En Thangameeee❤️🥹',
+  'You are not just a part of my life; you are a part of every dream, every prayer, and every heartbeat I carry within me🫂',
+  'If I could live a thousand lifetimes, I would still wish to find you in every one of them🌍❤️',
+  'No matter what tomorrow holds, a piece of my heart will always wish for your happiness, your smile, and your beautiful life🥺💕',
+  'Once Again Wish you Many More Happiest Birthday Diii En Alagiiiii🌍',
+  'Will you live with me for another 1000 years, my love🥹',
 ]
+
+/**
+ * Ultra-lightweight continuous full-screen looping slideshow of mini-card photos at 40% opacity:
+ * - Only 2 <img> layers mounted at a time (flat memory over infinite looping!)
+ * - Smooth GPU-composited opacity crossfade + gentle slow Ken Burns drift
+ */
+function MiniCardsLoopBackground() {
+  const [slot, setSlot] = useState(0) // 0 or 1 active visible layer
+  const [urls, setUrls] = useState(() => [
+    MINI_CARD_URLS[0] || '',
+    MINI_CARD_URLS[1 % MINI_CARD_URLS.length] || '',
+  ])
+  const idxRef = useRef(0)
+
+  useEffect(() => {
+    if (MINI_CARD_URLS.length < 2) return undefined
+    let swapTimer = 0
+    const interval = setInterval(() => {
+      const nextIdx = (idxRef.current + 1) % MINI_CARD_URLS.length
+      idxRef.current = nextIdx
+      const afterIdx = (nextIdx + 1) % MINI_CARD_URLS.length
+
+      // Crossfade to the already-preloaded layer, then silently preload the upcoming photo in the hidden layer
+      setSlot((prev) => {
+        const nextSlot = prev === 0 ? 1 : 0
+        clearTimeout(swapTimer)
+        swapTimer = setTimeout(() => {
+          setUrls((cur) => {
+            const copy = [...cur]
+            copy[prev] = MINI_CARD_URLS[afterIdx]
+            return copy
+          })
+        }, 1250)
+        return nextSlot
+      })
+    }, 4200)
+
+    return () => {
+      clearInterval(interval)
+      clearTimeout(swapTimer)
+    }
+  }, [])
+
+  if (!MINI_CARD_URLS.length) return null
+
+  return (
+    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      {[0, 1].map((layer) => {
+        const active = slot === layer
+        return (
+          <img
+            key={layer}
+            src={urls[layer]}
+            alt=""
+            decoding="async"
+            loading="eager"
+            className="absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1200ms] ease-in-out"
+            style={{
+              opacity: active ? 0.4 : 0,
+              transform: active ? 'scale(1.06)' : 'scale(1.0)',
+              willChange: 'opacity, transform',
+            }}
+          />
+        )
+      })}
+      {/* Soft edge vignette keeps typewriter text crisp & effortless to read over the 40% photos */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: 'radial-gradient(ellipse at center, rgba(16,6,18,0.28) 0%, rgba(7,3,9,0.72) 100%)',
+        }}
+      />
+    </div>
+  )
+}
 
 function WishParticles() {
   const dots = useMemo(() => Array.from({ length: 28 }, (_, i) => ({
@@ -140,7 +217,7 @@ export default function CakeCuttingOverlay({
       let calibRmsSum = 0
       let baselineRms = 0.025
       let calibrated = false
-      const REQUIRED_BLOW_MS = 380
+      const REQUIRED_BLOW_MS = 350
 
       const tick = (now) => {
         if (cancelled || doneRef.current) return
@@ -503,29 +580,37 @@ export default function CakeCuttingOverlay({
             transition={{ duration: 1.0 }}
             className="pointer-events-auto fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-[radial-gradient(ellipse_at_center,#1b0a1c_0%,#09040b_70%,#040206_100%)] px-6 py-10 text-center"
           >
+            <MiniCardsLoopBackground />
             <WishParticles />
-            <div
-              className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-5 sm:gap-6"
-              style={{ fontFamily: '"Special Elite", "Courier Prime", "Courier New", monospace' }}
-            >
-              {MESSAGE_LINES.map((line, i) => (
-                <motion.p
-                  key={i}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 + i * 0.95, duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
-                  className={
-                    i === 0
-                      ? 'text-xl leading-relaxed tracking-wide text-[#ffdce8] sm:text-3xl'
-                      : i === MESSAGE_LINES.length - 1
-                        ? 'mt-1 text-lg leading-relaxed tracking-wide text-[#ffe6a8] sm:text-2xl'
-                        : 'text-sm leading-relaxed tracking-wide text-[#fff6fa] sm:text-lg'
-                  }
-                  style={{ textShadow: '0 0 22px rgba(255, 148, 190, 0.36)' }}
-                >
-                  {line}
-                </motion.p>
-              ))}
+            <div className="wish-3d-wrap relative z-10 flex w-full max-w-[min(96vw,1380px)] flex-col items-center gap-4 sm:gap-5">
+              {MESSAGE_LINES.map((line, i) => {
+                const isFirst = i === 0
+                const isLast = i === MESSAGE_LINES.length - 1
+                return (
+                  <motion.p
+                    key={i}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 + i * 0.9, duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+                    className={`leading-tight tracking-wide ${
+                      isFirst
+                        ? 'wish-text-3d wish-text-3d-title'
+                        : isLast
+                          ? 'wish-text-3d wish-text-3d-gold mt-1'
+                          : 'wish-text-3d text-[#fff7fb]'
+                    }`}
+                    style={{
+                      fontSize: isFirst
+                        ? 'clamp(1.7rem, 4.3vw, 3.55rem)'
+                        : isLast
+                          ? 'clamp(1.45rem, 3.4vw, 2.85rem)'
+                          : 'clamp(1.08rem, 2.4vw, 2.1rem)',
+                    }}
+                  >
+                    {line}
+                  </motion.p>
+                )
+              })}
 
               <motion.button
                 type="button"

@@ -8,124 +8,304 @@ import SkyshotFireworks from './SkyshotFireworks'
 import { LUXURY_GIFTS } from './luxuryGifts'
 import { scrollState } from '../../lib/scrollState'
 import { playBalloonPop } from '../../lib/audio'
+import { attachWindShader } from '../TulipWind'
 
 const CAKE_MODEL_URL = '/models/Cake/Birthday_Cake_Siva_Mah.glb'
 const GIFT_MODEL_URL = '/models/Gift/Luxury_Gift_Box.glb'
+const TULIP_MODEL_URL = '/models/tulips/Tulips-optimized.glb'
+const TULIP_PETAL_RE = /petal|corolla|blossom|bloom|flower[\s_-]*head/i
+const ARCH_TULIP_COLORS = ['#ff85a8', '#ffd9e4', '#fff5ec', '#e94f7c', '#f7b28f', '#c99ce6', '#f4c678', '#d2779b']
 
 const ARCH_Z = -76.2
 const TABLE_Z = -74.8
 const TABLE_TOP_Y = 1.04
 
-function FloralArch({ mobile }) {
-  const arch = useMemo(() => {
-    const random = rng(5182)
-    const leafPositions = []
-    const bloomPositions = []
-    const bloomPalette = ['#fff2e8', '#f6c2cb', '#f7d4be', '#d8b7dd', '#e99ab0', '#fffaf3', '#f4b5c6']
+function extractTulipParts(scene) {
+  scene.updateMatrixWorld(true)
+  const parts = []
+  const bounds = new THREE.Box3()
+  const meshBounds = new THREE.Box3()
 
+  const pushPart = (mesh, geometry, material, ownsGeometry = false) => {
+    geometry.computeBoundingBox()
+    if (!geometry.attributes.uv) {
+      const pos = geometry.attributes.position
+      const box = geometry.boundingBox
+      const size = box.getSize(new THREE.Vector3())
+      const uv = new Float32Array(pos.count * 2)
+      for (let i = 0; i < pos.count; i++) {
+        uv[i * 2] = size.x > 0 ? (pos.getX(i) - box.min.x) / size.x : 0.5
+        uv[i * 2 + 1] = size.y > 0 ? (pos.getY(i) - box.min.y) / size.y : 0.5
+      }
+      geometry = geometry.clone()
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+      ownsGeometry = true
+    }
+    const label = [mesh.name, material?.name].filter(Boolean).join(' ')
+    const role = TULIP_PETAL_RE.test(label) ? 'petal' : /leaf/i.test(label) ? 'leaf' : /stem/i.test(label) ? 'stem' : 'other'
+    parts.push({
+      geometry,
+      material,
+      matrix: mesh.matrixWorld.clone(),
+      bounds: geometry.boundingBox.clone(),
+      petals: role === 'petal',
+      role,
+      name: mesh.name || material?.name || 'tulip-part',
+      ownsGeometry,
+    })
+  }
+
+  scene.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry?.attributes?.position) return
+    obj.geometry.computeBoundingBox()
+    meshBounds.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld)
+    bounds.union(meshBounds)
+    if (Array.isArray(obj.material) && obj.geometry.groups.length) {
+      obj.material.forEach((mat, matIdx) => {
+        const groups = obj.geometry.groups.filter((g) => g.materialIndex === matIdx)
+        if (!groups.length) return
+        const srcIdx = obj.geometry.index?.array
+        const idxCount = srcIdx?.length ?? obj.geometry.attributes.position.count
+        const indices = []
+        for (const g of groups) {
+          const end = Math.min(g.start + g.count, idxCount)
+          for (let i = g.start; i < end; i++) indices.push(srcIdx ? srcIdx[i] : i)
+        }
+        const geo = new THREE.BufferGeometry()
+        for (const [k, attr] of Object.entries(obj.geometry.attributes)) geo.setAttribute(k, attr)
+        geo.setIndex(indices)
+        pushPart(obj, geo, mat, true)
+      })
+    } else if (!Array.isArray(obj.material)) {
+      pushPart(obj, obj.geometry, obj.material)
+    }
+  })
+
+  if (!parts.length || bounds.isEmpty()) return null
+  const height = bounds.max.y - bounds.min.y
+  return {
+    parts,
+    bounds,
+    scale: height > 0 ? 0.78 / height : 1,
+    center: new THREE.Vector3((bounds.min.x + bounds.max.x) / 2, bounds.min.y, (bounds.min.z + bounds.max.z) / 2),
+  }
+}
+
+function TulipArchInstances({ mobile, windUniforms }) {
+  const { scene } = useGLTF(TULIP_MODEL_URL)
+
+  const arch = useMemo(() => {
+    const model = extractTulipParts(scene)
+    if (!model) return null
+    const random = rng(5182)
+
+    // Wider lush ring path (x = ±4.05, apex = 5.93) keeping H & y on the neon sign completely unobstructed
     const points = []
-    // Left vertical leg, smooth top semicircle, right vertical leg
-    for (let i = 0; i <= 10; i++) points.push(new THREE.Vector3(-3.85, -0.05 + (i / 10) * 2.15, 0))
+    for (let i = 0; i <= 10; i++) points.push(new THREE.Vector3(-4.05, -0.05 + (i / 10) * 2.2, 0))
     for (let i = 1; i < 36; i++) {
       const a = Math.PI - (i / 36) * Math.PI
-      points.push(new THREE.Vector3(Math.cos(a) * 3.85, 2.1 + Math.sin(a) * 3.65, 0))
+      points.push(new THREE.Vector3(Math.cos(a) * 4.05, 2.15 + Math.sin(a) * 3.78, 0))
     }
-    for (let i = 0; i <= 10; i++) points.push(new THREE.Vector3(3.85, 2.1 - (i / 10) * 2.15, 0))
-
+    for (let i = 0; i <= 10; i++) points.push(new THREE.Vector3(4.05, 2.15 - (i / 10) * 2.2, 0))
     const curve = new THREE.CatmullRomCurve3(points)
-    const frameGeo = new THREE.TubeGeometry(curve, mobile ? 36 : 56, 0.16, 8, false)
-    const frameMat = new THREE.MeshStandardMaterial({ color: '#1b311d', roughness: 0.9 })
 
-    const leafCount = mobile ? 200 : 360
-    for (let i = 0; i < leafCount; i++) {
-      const t = random()
-      const pt = curve.getPoint(t)
-      const angle = random() * Math.PI * 2
-      const rad = 0.16 + random() * 0.34
-      leafPositions.push({
-        p: [pt.x + Math.cos(angle) * rad, pt.y + Math.sin(angle) * rad * 0.72, pt.z + (random() - 0.5) * 0.52],
-        r: [random() * Math.PI, random() * Math.PI, random() * Math.PI],
-        s: [0.22 + random() * 0.16, 0.1 + random() * 0.08, 0.24 + random() * 0.16],
-        c: random() < 0.5 ? '#234224' : random() < 0.5 ? '#2f542d' : '#1b331d',
+    const frameGeo = new THREE.TubeGeometry(curve, mobile ? 36 : 56, 0.032, 6, false)
+    frameGeo.translate(0, 0, -0.14)
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#2b4f28', roughness: 0.9 })
+
+    // Optimized two-layer GPU-instanced arch (still only 10 draw calls & fewer tris than before!):
+    // 1. basePlacements: full tulips (stem + leaves + petals) wrapping outer, sideways & inner arch
+    // 2. bloomPlacements: petal-head-only instances recessed along -Z so colorful tulip heads sit
+    //    flush directly over the green centerline spine (red-marked gap) with zero green spaces!
+    const baseTotal = mobile ? 200 : 400
+    const bloomTotal = mobile ? 210 : 420
+    const upAxis = new THREE.Vector3(0, 1, 0)
+    const normal = new THREE.Vector3()
+    const binormal = new THREE.Vector3(0, 0, 1) // front (+Z)
+    const dir = new THREE.Vector3()
+    const tmpQuat = new THREE.Quaternion()
+    const spinQuat = new THREE.Quaternion()
+    const basePlacements = []
+    const bloomPlacements = []
+
+    // Distance along local +Y from model origin (stem bottom) to center of the tulip flower head
+    // (Tulips-optimized.glb petals span y=5.52..7.24 out of total height 7.34 -> center ≈ 0.87)
+    const headDist = 0.688
+
+    for (let i = 0; i < baseTotal; i++) {
+      const u = THREE.MathUtils.clamp((i + random() * 0.35) / baseTotal, 0.002, 0.998)
+      const pt = curve.getPoint(u)
+      const tangent = curve.getTangent(u)
+      normal.set(-tangent.y, tangent.x, 0).normalize() // outward radial in XY plane
+
+      // 5 directions fanning outer, inner, front-outer, front-inner & sideways leaves
+      const slot = i % 5
+      let outWeight = 0.9
+      let frontWeight = 0.2
+      let upBias = 0.25
+      let scaleBase = 0.92
+      if (slot === 0) {
+        outWeight = 0.95
+        frontWeight = 0.14
+        upBias = 0.56
+        scaleBase = 0.95
+      } else if (slot === 1) {
+        outWeight = -0.92
+        frontWeight = 0.24
+        upBias = 0.08
+        scaleBase = 0.82
+      } else if (slot === 2) {
+        outWeight = 0.62
+        frontWeight = 0.72
+        upBias = -0.06
+        scaleBase = 0.9
+      } else if (slot === 3) {
+        outWeight = -0.58
+        frontWeight = 0.76
+        upBias = -0.08
+        scaleBase = 0.84
+      } else {
+        outWeight = i % 10 === 4 ? 1.0 : -0.78
+        frontWeight = 0.18
+        upBias = 0.16
+        scaleBase = 0.86
+      }
+
+      dir.set(0, 0, 0)
+        .addScaledVector(normal, outWeight + (random() - 0.5) * 0.24)
+        .addScaledVector(binormal, frontWeight + (random() - 0.5) * 0.22)
+      dir.y += upBias + (random() - 0.5) * 0.18
+      if (dir.lengthSq() < 0.001) dir.set(0, 1, 0)
+      dir.normalize()
+
+      tmpQuat.setFromUnitVectors(upAxis, dir)
+      spinQuat.setFromAxisAngle(upAxis, random() * Math.PI * 2)
+      tmpQuat.multiply(spinQuat)
+
+      const plScale = scaleBase + random() * 0.26
+      // Pull full tulips slightly back along -dir so green stems stay tucked behind the flower heads
+      const pullBack = -0.18 * plScale
+      basePlacements.push({
+        p: [pt.x + dir.x * pullBack, pt.y + dir.y * pullBack, pt.z - 0.12 + dir.z * pullBack],
+        q: tmpQuat.clone(),
+        scale: plScale,
+        color: Math.floor(random() * ARCH_TULIP_COLORS.length),
       })
     }
 
-    const bloomCount = mobile ? 175 : 320
-    for (let i = 0; i < bloomCount; i++) {
-      const t = random()
-      const pt = curve.getPoint(t)
-      const angle = random() * Math.PI * 2
-      const rad = 0.18 + random() * 0.34
-      const sz = 0.11 + random() * 0.095
-      bloomPositions.push({
-        p: [pt.x + Math.cos(angle) * rad, pt.y + Math.sin(angle) * rad * 0.72, pt.z + 0.16 + random() * 0.3],
-        s: [sz, sz * 0.85, sz],
-        c: bloomPalette[Math.floor(random() * bloomPalette.length)],
+    // 3 tightly staggered rows directly over the centerline spine (red-marked green strip)
+    // Only the 6 petals are instanced here -> zero hidden back-side stem/leaf geometry!
+    const spineOffsets = [0.0, -0.15, 0.15]
+    for (let i = 0; i < bloomTotal; i++) {
+      const row = i % 3
+      const u = THREE.MathUtils.clamp((i + random() * 0.42) / bloomTotal, 0.002, 0.998)
+      const pt = curve.getPoint(u)
+      const tangent = curve.getTangent(u)
+      normal.set(-tangent.y, tangent.x, 0).normalize()
+
+      const radialOff = spineOffsets[row] + (random() - 0.5) * 0.09
+      const frontZ = (row === 0 ? 0.22 : 0.16) + random() * 0.1
+
+      dir.set(
+        normal.x * (radialOff * 1.45 + (random() - 0.5) * 0.26),
+        normal.y * (radialOff * 1.45 + (random() - 0.5) * 0.26) + (random() - 0.5) * 0.2,
+        1.0
+      ).normalize()
+
+      tmpQuat.setFromUnitVectors(upAxis, dir)
+      spinQuat.setFromAxisAngle(upAxis, random() * Math.PI * 2)
+      tmpQuat.multiply(spinQuat)
+
+      const plScale = (row === 0 ? 1.08 : 0.98) + random() * 0.28
+      // Position instance origin behind the arch so the colorful flower head lands flush on the spine!
+      const tx = pt.x + normal.x * radialOff
+      const ty = pt.y + normal.y * radialOff
+      const tz = pt.z + frontZ
+      bloomPlacements.push({
+        p: [tx - dir.x * headDist * plScale, ty - dir.y * headDist * plScale, tz - dir.z * headDist * plScale],
+        q: tmpQuat.clone(),
+        scale: plScale,
+        color: Math.floor(random() * ARCH_TULIP_COLORS.length),
       })
     }
 
-    const leafGeo = new THREE.DodecahedronGeometry(1, 0)
-    const leafMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.86 })
-    const leafMesh = new THREE.InstancedMesh(leafGeo, leafMat, leafPositions.length)
-
-    const bloomGeo = new THREE.DodecahedronGeometry(1, 1)
-    const bloomMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      roughness: 0.58,
-      emissive: '#221514',
-      emissiveIntensity: 0.28,
-    })
-    const bloomMesh = new THREE.InstancedMesh(bloomGeo, bloomMat, bloomPositions.length)
-
-    const matrix = new THREE.Matrix4()
+    const allPetalPlacements = [...basePlacements, ...bloomPlacements]
+    const baseOffset = new THREE.Matrix4().makeTranslation(-model.center.x, -model.center.y, -model.center.z)
     const pos = new THREE.Vector3()
-    const quat = new THREE.Quaternion()
-    const euler = new THREE.Euler()
     const scl = new THREE.Vector3()
+    const placeMat = new THREE.Matrix4()
+    const finalMat = new THREE.Matrix4()
     const col = new THREE.Color()
 
-    leafPositions.forEach((it, i) => {
-      pos.set(...it.p)
-      quat.setFromEuler(euler.set(...it.r))
-      scl.set(...it.s)
-      matrix.compose(pos, quat, scl)
-      leafMesh.setMatrixAt(i, matrix)
-      leafMesh.setColorAt(i, col.set(it.c))
-    })
-    bloomPositions.forEach((it, i) => {
-      pos.set(...it.p)
-      quat.identity()
-      scl.set(...it.s)
-      matrix.compose(pos, quat, scl)
-      bloomMesh.setMatrixAt(i, matrix)
-      bloomMesh.setColorAt(i, col.set(it.c))
+    const meshes = model.parts.map((part) => {
+      const mat = part.material.clone()
+      if (!mat.map && mat.color?.getHex() === 0xffffff) {
+        if (part.role === 'leaf') mat.color.set('#4c7c42')
+        if (part.role === 'stem') mat.color.set('#3d683a')
+      }
+      if ('emissive' in mat) {
+        if (part.role === 'petal') {
+          mat.emissive.set('#2c121a')
+          mat.emissiveIntensity = 0.34
+        } else {
+          mat.emissive.set('#0e2410')
+          mat.emissiveIntensity = 0.24
+        }
+      }
+      // Lively physical wind sway directly on the GPU vertex shader (leaves + petals + stems)
+      attachWindShader(mat, part, model.bounds, windUniforms, false, 0.88)
+      const list = part.petals ? allPetalPlacements : basePlacements
+      const inst = new THREE.InstancedMesh(part.geometry, mat, list.length)
+      inst.userData.ownsGeometry = part.ownsGeometry
+      inst.frustumCulled = false
+      const partMat = baseOffset.clone().multiply(part.matrix)
+      list.forEach((pl, i) => {
+        pos.set(...pl.p)
+        scl.setScalar(pl.scale * model.scale)
+        placeMat.compose(pos, pl.q, scl)
+        finalMat.copy(placeMat).multiply(partMat)
+        inst.setMatrixAt(i, finalMat)
+        if (part.petals) {
+          inst.setColorAt(i, col.set(ARCH_TULIP_COLORS[pl.color]))
+        } else {
+          inst.setColorAt(i, col.set(i % 2 ? '#4d7f42' : '#3a6635'))
+        }
+      })
+      inst.instanceMatrix.needsUpdate = true
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true
+      return inst
     })
 
-    leafMesh.instanceMatrix.needsUpdate = true
-    if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true
-    bloomMesh.instanceMatrix.needsUpdate = true
-    if (bloomMesh.instanceColor) bloomMesh.instanceColor.needsUpdate = true
-
-    return { frameGeo, frameMat, leafMesh, bloomMesh, leafGeo, leafMat, bloomGeo, bloomMat }
-  }, [mobile])
+    return { frameGeo, frameMat, meshes }
+  }, [mobile, scene, windUniforms])
 
   useEffect(() => () => {
+    if (!arch) return
     arch.frameGeo.dispose()
     arch.frameMat.dispose()
-    arch.leafMesh.dispose()
-    arch.bloomMesh.dispose()
-    arch.leafGeo.dispose()
-    arch.leafMat.dispose()
-    arch.bloomGeo.dispose()
-    arch.bloomMat.dispose()
+    arch.meshes.forEach((m) => {
+      if (m.userData.ownsGeometry) m.geometry.dispose()
+      m.material?.dispose?.()
+      m.dispose?.()
+    })
   }, [arch])
 
+  if (!arch) return null
   return (
     <group position={[0, 0, ARCH_Z]} name="floral-arch">
       <mesh geometry={arch.frameGeo} material={arch.frameMat} />
-      <primitive object={arch.leafMesh} />
-      <primitive object={arch.bloomMesh} />
+      {arch.meshes.map((m, i) => (
+        <primitive key={i} object={m} />
+      ))}
     </group>
+  )
+}
+
+function FloralArch({ mobile, windUniforms }) {
+  return (
+    <Suspense fallback={null}>
+      <TulipArchInstances mobile={mobile} windUniforms={windUniforms} />
+    </Suspense>
   )
 }
 
@@ -145,25 +325,29 @@ function NeonHappyBirthdaySign({ mobile }) {
       ctx.save()
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      const size1 = Math.round(h * 0.25)
-      const size2 = Math.round(h * 0.27)
+      const fontStack = '"Quiska", "Emilys Candy", Georgia, serif'
+      let size1 = Math.round(h * 0.175)
+      ctx.font = `${size1}px ${fontStack}`
+      const m1 = ctx.measureText('Happiest Birthday').width
+      if (m1 > w * 0.78) size1 = Math.max(Math.round(h * 0.11), Math.floor(size1 * ((w * 0.78) / m1)))
+      const size2 = Math.round(h * 0.22)
 
       // Outer warm amber neon halo (generous margins prevent any rectangular clipping!)
       ctx.shadowColor = '#ff9c2a'
       ctx.shadowBlur = h * 0.1
       ctx.fillStyle = '#ffcf70'
-      ctx.font = `${size1}px "Great Vibes", "Segoe Script", cursive`
+      ctx.font = `${size1}px ${fontStack}`
       ctx.fillText('Happiest Birthday', w / 2, h * 0.36)
-      ctx.font = `${size2}px "Great Vibes", "Segoe Script", cursive`
+      ctx.font = `${size2}px ${fontStack}`
       ctx.fillText('Siva Mah', w / 2, h * 0.67)
 
       // Bright crisp inner neon tube core
       ctx.shadowColor = '#ffbe4d'
       ctx.shadowBlur = h * 0.035
       ctx.fillStyle = '#fff9e2'
-      ctx.font = `${size1}px "Great Vibes", "Segoe Script", cursive`
+      ctx.font = `${size1}px ${fontStack}`
       ctx.fillText('Happiest Birthday', w / 2, h * 0.36)
-      ctx.font = `${size2}px "Great Vibes", "Segoe Script", cursive`
+      ctx.font = `${size2}px ${fontStack}`
       ctx.fillText('Siva Mah', w / 2, h * 0.67)
       ctx.restore()
     }
@@ -173,10 +357,12 @@ function NeonHappyBirthdaySign({ mobile }) {
     tex.colorSpace = THREE.SRGBColorSpace
     tex.needsUpdate = true
 
-    document.fonts?.ready?.then(() => {
+    const repaint = () => {
       draw()
       tex.needsUpdate = true
-    })
+    }
+    document.fonts?.load?.('400 72px "Emilys Candy"').then(repaint).catch(() => {})
+    document.fonts?.ready?.then(repaint)
 
     return tex
   }, [mobile])
@@ -189,9 +375,9 @@ function NeonHappyBirthdaySign({ mobile }) {
   })
 
   return (
-    <group position={[0, 4.35, ARCH_Z + 0.35]}>
+    <group position={[0, 4.02, ARCH_Z + 0.56]}>
       <mesh>
-        <planeGeometry args={[5.2, 2.6]} />
+        <planeGeometry args={[4.75, 2.38]} />
         <meshBasicMaterial
           ref={matRef}
           map={texture}
@@ -877,7 +1063,7 @@ function GiftBoxes({ mobile, onGiftSelect }) {
 export default function CelebrationArea({ mobile, welcomeStarted, windUniforms, onGiftSelect, onBalloonKiss, onCakeClick }) {
   return (
     <group>
-      <FloralArch mobile={mobile} />
+      <FloralArch mobile={mobile} windUniforms={windUniforms} />
       <NeonHappyBirthdaySign mobile={mobile} />
       <DrapedCakeTable mobile={mobile} onCakeClick={onCakeClick} />
       <OverheadFairyCanopy mobile={mobile} />
@@ -907,3 +1093,4 @@ export default function CelebrationArea({ mobile, welcomeStarted, windUniforms, 
 
 useGLTF.preload(CAKE_MODEL_URL)
 useGLTF.preload(GIFT_MODEL_URL)
+useGLTF.preload(TULIP_MODEL_URL)
