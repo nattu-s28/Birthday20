@@ -70,8 +70,9 @@ function createPortalBackdropShape(w, rectH) {
   return shape
 }
 
-export default function CorridorPortalDoor({ mobile, transitioning }) {
+export default function CorridorPortalDoor({ mobile, transitioning, openProgressRef }) {
   const doorPivotRef = useRef(null)
+  const portalLightRef = useRef(null)
   const openAngleRef = useRef(0) // initially fully closed!
 
   const assets = useMemo(() => {
@@ -190,10 +191,21 @@ export default function CorridorPortalDoor({ mobile, transitioning }) {
   }, [assets])
 
   useFrame((_, delta) => {
-    if (!doorPivotRef.current) return
-    const targetAngle = transitioning ? 1.52 : 0
-    openAngleRef.current = THREE.MathUtils.damp(openAngleRef.current, targetAngle, 2.4, Math.min(delta, 0.05))
-    doorPivotRef.current.rotation.y = openAngleRef.current
+    let targetAngle = 0
+    let lightIntensity = 7
+    if (openProgressRef?.current) {
+      // Smooth GSAP-driven eased swing so the door never pops open abruptly
+      const p = THREE.MathUtils.clamp(openProgressRef.current.value, 0, 1)
+      targetAngle = p * 1.56
+      openAngleRef.current = THREE.MathUtils.damp(openAngleRef.current, targetAngle, 5.5, Math.min(delta, 0.05))
+      lightIntensity = 7 + p * 11
+    } else {
+      targetAngle = transitioning ? 1.52 : 0
+      openAngleRef.current = THREE.MathUtils.damp(openAngleRef.current, targetAngle, 1.35, Math.min(delta, 0.05))
+      lightIntensity = 7 + (openAngleRef.current / 1.52) * 11
+    }
+    if (doorPivotRef.current) doorPivotRef.current.rotation.y = openAngleRef.current
+    if (portalLightRef.current) portalLightRef.current.intensity = lightIntensity
   })
 
   return (
@@ -270,8 +282,8 @@ export default function CorridorPortalDoor({ mobile, transitioning }) {
         <primitive object={assets.bloomMesh} />
       </group>
 
-      {/* Soft heavenly warm light spilling from the open doorway */}
-      <pointLight position={[0.2, 2.0, 1.1]} color="#ffe9d6" intensity={10} distance={14} decay={1.6} />
+      {/* Soft heavenly warm light spilling smoothly as the doorway swings open */}
+      <pointLight ref={portalLightRef} position={[0.2, 2.0, 1.1]} color="#ffe9d6" intensity={7} distance={16} decay={1.55} />
     </group>
   )
 }

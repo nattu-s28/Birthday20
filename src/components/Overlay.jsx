@@ -6,6 +6,7 @@ export default function Overlay({
   phase,
   showWorldButton,
   doorUnlocked,
+  flowMode = false,
   onUnlockDoor,
   onWorldOfYou,
 }) {
@@ -13,13 +14,19 @@ export default function Overlay({
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-between px-6 text-center">
       <AnimatePresence mode="wait">
         {phase === 'intro' && (
-          <motion.div key="intro" {...fade} className="pointer-events-auto mt-auto mb-[10svh] flex flex-col items-center gap-3 px-3 sm:mb-[12svh] sm:gap-5">
-            <h1 className="legible font-display text-2xl tracking-wide text-cream sm:text-5xl">A Little Surprise Awaits...</h1>
+          <motion.div
+            key="intro"
+            {...fade}
+            className={`pointer-events-auto mt-auto flex flex-col items-center gap-3 px-3 ${
+              doorUnlocked
+                ? (flowMode ? 'mb-[152px] sm:mb-[164px]' : 'mb-[96px] sm:mb-[112px]')
+                : (flowMode ? 'mb-[84px] sm:mb-[96px]' : 'mb-[10svh] sm:mb-[12svh]')
+            }`}
+          >
             {doorUnlocked ? (
-              <>
-                <p className="legible text-sm font-light text-cream/80">Hold ↑ to step inside</p>
-                <span className="hint-line block h-12 w-px bg-gold/80" aria-hidden="true" />
-              </>
+              <p className="rounded-full border border-gold/40 bg-cocoa/75 px-4 py-1.5 text-xs font-light tracking-wide text-cream/95 shadow-lg sm:text-sm">
+                Hold ↑ to step inside
+              </p>
             ) : (
               <motion.button
                 type="button"

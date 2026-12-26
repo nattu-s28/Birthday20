@@ -5,10 +5,10 @@ function bridgeHeight(distance) {
   return 0.18 + Math.sin(progress * Math.PI) * 0.58
 }
 
-function RailPost({ x, distance }) {
+function RailPost({ x, distance, castShadow }) {
   return (
     <group position={[x, bridgeHeight(distance), -distance]}>
-      <mesh position={[0, 0.62, 0]} castShadow>
+      <mesh position={[0, 0.62, 0]} castShadow={castShadow}>
         <cylinderGeometry args={[0.055, 0.075, 1.24, 8]} />
         <meshStandardMaterial color="#c6a363" metalness={0.62} roughness={0.35} />
       </mesh>
@@ -36,7 +36,7 @@ function BridgeRail({ x, mobile }) {
                 key={rail}
                 position={[x, y + height, -distance - BRIDGE_LENGTH / segments / 2]}
                 rotation={[Math.atan2(rise, BRIDGE_LENGTH / segments), 0, 0]}
-                castShadow
+                castShadow={!mobile}
               >
                 <boxGeometry args={[0.095, 0.095, BRIDGE_LENGTH / segments + 0.08]} />
                 <meshStandardMaterial
@@ -51,7 +51,7 @@ function BridgeRail({ x, mobile }) {
       })}
       {Array.from({ length: 10 }, (_, index) => {
         const distance = BRIDGE_START_DISTANCE + index * BRIDGE_LENGTH / 9
-        return <RailPost key={index} x={x} distance={distance} />
+        return <RailPost key={index} x={x} distance={distance} castShadow={!mobile} />
       })}
     </group>
   )
@@ -65,7 +65,7 @@ export default function DecoratedBridge({ mobile }) {
         const distance = BRIDGE_START_DISTANCE + index * BRIDGE_LENGTH / (plankCount - 1)
         const y = bridgeHeight(distance)
         return (
-          <mesh key={index} position={[0, y, -distance]} receiveShadow castShadow>
+          <mesh key={index} position={[0, y, -distance]} receiveShadow={!mobile} castShadow={!mobile}>
             <boxGeometry args={[7.6, 0.22, BRIDGE_LENGTH / plankCount + 0.04]} />
             <meshStandardMaterial
               color={index % 2 ? '#b79065' : '#c5a176'}

@@ -7,6 +7,7 @@ import {
   BIRTHDAY_NICKNAMES,
 } from './worldConfig'
 import { MINI_CARD_URLS } from '../../lib/miniCardImages'
+import { getGraphicsProfile, getSafeAnisotropy } from '../../lib/graphicsProfile'
 
 const NICKNAME_CYCLE = 3.2
 const PHOTO_HOLD_SEC = 4.2
@@ -74,7 +75,8 @@ function createParticles(count) {
   return items
 }
 
-function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList, slideState) {
+function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList, slideState, mobile = false) {
+  const glowScale = mobile ? 0.35 : 1
   // Deep romantic velvet backdrop with breathing glow
   const pulse = 0.5 + 0.5 * Math.sin(time * 0.9)
   const bg = ctx.createLinearGradient(0, 0, w, h)
@@ -160,7 +162,7 @@ function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList, slideState)
   ctx.font = `500 ${Math.round(h * 0.048)}px "Hanken Grotesk", sans-serif`
   ctx.fillStyle = '#f5d9a1'
   ctx.shadowColor = 'rgba(255, 200, 120, 0.45)'
-  ctx.shadowBlur = h * 0.03
+  ctx.shadowBlur = h * 0.03 * glowScale
   ctx.fillText('28  •  12  •  2026', w * 0.5, h * 0.15)
   ctx.restore()
 
@@ -180,7 +182,7 @@ function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList, slideState)
   ctx.translate(w * 0.5, h * 0.34)
   ctx.scale(titleScale, titleScale)
   ctx.shadowColor = 'rgba(255, 130, 178, 0.85)'
-  ctx.shadowBlur = h * 0.075
+  ctx.shadowBlur = h * 0.075 * glowScale
   ctx.fillStyle = '#fff3f6'
   ctx.fillText('Happiest Birthday', 0, 0)
   ctx.restore()
@@ -246,7 +248,7 @@ function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList, slideState)
   }
 
   ctx.shadowColor = 'rgba(255, 198, 128, 0.82)'
-  ctx.shadowBlur = h * 0.085
+  ctx.shadowBlur = h * 0.085 * glowScale
   const nickGrad = ctx.createLinearGradient(0, -nickSize * 0.5, 0, nickSize * 0.5)
   nickGrad.addColorStop(0, '#fff9ec')
   nickGrad.addColorStop(0.55, '#ffd7e4')
@@ -263,10 +265,10 @@ function drawAnimatedFrame(ctx, w, h, time, particles, nicknameList, slideState)
   ctx.font = `${Math.round(h * 0.062)}px "Quiska", "Emilys Candy", Georgia, serif`
   ctx.fillStyle = 'rgba(255, 228, 214, 0.88)'
   ctx.shadowColor = 'rgba(255, 170, 200, 0.45)'
-  ctx.shadowBlur = h * 0.025
+  ctx.shadowBlur = h * 0.025 * glowScale
   ctx.fillText('Forever & Always', w * 0.5, h * 0.845)
   ctx.shadowColor = 'rgba(255, 110, 165, 0.8)'
-  ctx.shadowBlur = h * 0.035
+  ctx.shadowBlur = h * 0.035 * glowScale
   drawHeart(ctx, w * 0.34, h * 0.822, h * 0.024 * heartBeat, '#ff7ca9', 0.92)
   drawHeart(ctx, w * 0.66, h * 0.822, h * 0.024 * heartBeat, '#ff7ca9', 0.92)
   ctx.restore()
@@ -330,8 +332,8 @@ export default function OutdoorBillboard({ mobile, welcomeStarted }) {
   }, [])
 
   const canvasData = useMemo(() => {
-    const w = mobile ? 640 : 960
-    const h = mobile ? 360 : 540
+    const w = 960
+    const h = 540
     const canvas = document.createElement('canvas')
     canvas.width = w
     canvas.height = h
@@ -348,7 +350,7 @@ export default function OutdoorBillboard({ mobile, welcomeStarted }) {
   }, [mobile])
 
   useEffect(() => {
-    canvasData.texture.anisotropy = Math.min(mobile ? 2 : 4, gl.capabilities.getMaxAnisotropy())
+    canvasData.texture.anisotropy = getSafeAnisotropy(gl, getGraphicsProfile(mobile).textAnisotropy)
     let alive = true
     document.fonts?.ready?.then(() => {
       if (!alive) return
@@ -422,7 +424,7 @@ export default function OutdoorBillboard({ mobile, welcomeStarted }) {
     }
 
     frameAccum.current += dt
-    const targetInterval = mobile ? 1 / 20 : 1 / 30
+    const targetInterval = mobile ? 1 / 12 : 1 / 24
     if (frameAccum.current < targetInterval) return
     frameAccum.current = 0
     drawAnimatedFrame(
@@ -433,6 +435,7 @@ export default function OutdoorBillboard({ mobile, welcomeStarted }) {
       canvasData.particles,
       BIRTHDAY_NICKNAMES,
       st,
+      mobile,
     )
     canvasData.texture.needsUpdate = true
   })
@@ -555,10 +558,16 @@ export default function OutdoorBillboard({ mobile, welcomeStarted }) {
           <meshStandardMaterial color="#cfd4da" metalness={0.86} roughness={0.24} />
         </mesh>
 
-        {/* Exact 16:9 widescreen LED display surface */}
-        <mesh position={[0, 0, 0.032]}>
+        {/* Exact 16:9 widescreen LED display surface (clear Z offset eliminates mobile Z-fighting flicker) */}
+        <mesh position={[0, 0, 0.052]}>
           <planeGeometry args={[screenWidth, screenHeight]} />
-          <meshBasicMaterial map={activeMap} toneMapped={false} />
+          <meshBasicMaterial
+            map={activeMap}
+            toneMapped={false}
+            polygonOffset
+            polygonOffsetFactor={-2}
+            polygonOffsetUnits={-2}
+          />
         </mesh>
 
         {/* Soft subtle ambient glow cast onto ground/surrounding tulips */}

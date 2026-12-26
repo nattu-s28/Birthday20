@@ -58,7 +58,7 @@ export default function GiftScrollModal({ gift, onClose }) {
           role="presentation"
           onClick={onClose}
         >
-          <div className="absolute inset-0 bg-[#0b0706]/78 backdrop-blur-[3px]" />
+          <div className="absolute inset-0 bg-[#0b0706]/[0.86] sm:bg-[#0b0706]/[0.78] sm:backdrop-blur-[3px]" />
 
           <motion.div
             initial={{ scaleX: 0.14, opacity: 0.2 }}

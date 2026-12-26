@@ -56,7 +56,8 @@ function createPlacements(mobile) {
   const random = rng(731)
   const flowers = []
   const layers = mobile ? 2 : 3
-  const countPerLayer = mobile ? 340 : 580
+  const countPerLayer = mobile ? 120 : 580
+  const mobileBoost = mobile ? 1.22 : 1
 
   for (let layer = 0; layer < layers; layer++) {
     for (let i = 0; i < countPerLayer; i++) {
@@ -75,7 +76,7 @@ function createPlacements(mobile) {
           random() * Math.PI * 2,
           Math.atan2(-point.nx, point.ny) + (hanging ? Math.PI : 0) + random() * 0.2 - 0.1,
         ],
-        scale: (0.74 + random() * 0.34) * TULIP_SCALE,
+        scale: (0.74 + random() * 0.34) * TULIP_SCALE * mobileBoost,
         color: Math.floor(random() * COLORS.length),
       })
     }

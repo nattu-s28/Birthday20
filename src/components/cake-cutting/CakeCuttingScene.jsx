@@ -91,7 +91,7 @@ function createMatchboxLabelTexture() {
   ctx.textBaseline = 'middle'
   ctx.font = 'bold 26px "Courier Prime", monospace'
   ctx.fillText('BIRTHDAY', 128, 62)
-  ctx.font = 'italic 22px "Great Vibes", cursive'
+  ctx.font = '400 22px "Quiska", "Emilys Candy", Georgia, serif'
   ctx.fillText('Scratch Here', 128, 100)
   ctx.fillStyle = '#ffd1dc'
   ctx.font = '18px sans-serif'
@@ -419,16 +419,22 @@ function CakeSlicePrize({ sliceRef, mobile }) {
   )
 }
 
-function CakeKnife({ knifeRef }) {
+function CakeKnife({ knifeRef, mobile }) {
   const assets = useMemo(() => {
     const bladeGeo = new THREE.BoxGeometry(0.028, 0.18, 1.65)
     const bolsterGeo = new THREE.BoxGeometry(0.075, 0.14, 0.1)
     const handleGeo = new THREE.CylinderGeometry(0.048, 0.058, 0.85, 14)
-    const bladeMat = new THREE.MeshPhysicalMaterial({ color: '#eef1f6', metalness: 0.94, roughness: 0.16, clearcoat: 0.8 })
-    const goldMat = new THREE.MeshPhysicalMaterial({ color: '#ecc262', metalness: 0.9, roughness: 0.22, clearcoat: 0.65 })
-    const handleMat = new THREE.MeshPhysicalMaterial({ color: '#fff3f6', roughness: 0.26, clearcoat: 0.7 })
+    const bladeMat = mobile
+      ? new THREE.MeshStandardMaterial({ color: '#eef1f6', metalness: 0.92, roughness: 0.18 })
+      : new THREE.MeshPhysicalMaterial({ color: '#eef1f6', metalness: 0.94, roughness: 0.16, clearcoat: 0.8 })
+    const goldMat = mobile
+      ? new THREE.MeshStandardMaterial({ color: '#ecc262', metalness: 0.88, roughness: 0.22 })
+      : new THREE.MeshPhysicalMaterial({ color: '#ecc262', metalness: 0.9, roughness: 0.22, clearcoat: 0.65 })
+    const handleMat = mobile
+      ? new THREE.MeshStandardMaterial({ color: '#fff3f6', roughness: 0.26, metalness: 0.08 })
+      : new THREE.MeshPhysicalMaterial({ color: '#fff3f6', roughness: 0.26, clearcoat: 0.7 })
     return { bladeGeo, bolsterGeo, handleGeo, bladeMat, goldMat, handleMat }
-  }, [])
+  }, [mobile])
 
   useEffect(() => () => {
     Object.values(assets).forEach((r) => r?.dispose?.())
@@ -631,7 +637,7 @@ function CloseUpBirthdayCake({ cakeGroupRef, mobile, cakeStage, candleLitRef, bl
       </mesh>
       <mesh position={[0, 0.225, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.91, 0.018, 8, 42]} />
-        <meshPhysicalMaterial color="#e8bf60" metalness={0.88} roughness={0.22} />
+        <meshStandardMaterial color="#e8bf60" metalness={0.88} roughness={0.22} />
       </mesh>
       <group position={[0, 0.225, 0]}>
         <primitive object={cakeObj} position={offset} scale={scale} />
@@ -899,7 +905,7 @@ export default function CakeCuttingScene({
       />
 
       <SmokePuff activeRef={smokeActiveRef} />
-      <CakeKnife knifeRef={knifeRef} />
+      <CakeKnife knifeRef={knifeRef} mobile={mobile} />
       <CakeSlicePrize sliceRef={sliceRef} mobile={mobile} />
     </group>
   )

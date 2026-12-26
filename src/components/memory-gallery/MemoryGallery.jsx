@@ -150,6 +150,7 @@ export default function MemoryGallery({ mobile, selectedFrameId, onFrameSelect }
           frameGeometry={frameGeometry}
           photoGeometry={photoGeometry}
           decorationMaterial={decorationMaterial}
+          mobile={mobile}
           onSelect={onFrameSelect}
         />
       ))}

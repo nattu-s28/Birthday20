@@ -1,45 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { getGraphicsProfile, getSafeAnisotropy } from '../../lib/graphicsProfile'
+import { MINI_CARD_URLS } from '../../lib/miniCardImages'
 import { scrollState } from '../../lib/scrollState'
 import { rng } from '../../lib/utils'
 import { BRIDGE_LENGTH, BRIDGE_START_DISTANCE, WORLD_PATH_LENGTH } from './worldConfig'
 import { sampleTunnelArch, tunnelPathBaseY } from './SerialLightTunnel'
 
-// Load all 39 uploaded mini-card photos (p1.jpeg .. p39.jpeg) sorted numerically
-const miniCardModules = import.meta.glob('../../images/mini-cards/*.{jpeg,jpg,png,webp}', {
-  eager: true,
-  import: 'default',
-})
-
-const FIRST_FOUR_KEYS = ['p36', 'p33', 'p23', 'p19']
-
-const miniCardByKey = Object.fromEntries(
-  Object.entries(miniCardModules).map(([path, url]) => [
-    path.match(/([^/\\]+)\.[^.]+$/)?.[1]?.toLowerCase() ?? path,
-    url,
-  ]),
-)
-
-function buildOrderedMiniCards() {
-  const pinned = FIRST_FOUR_KEYS.map((key) => miniCardByKey[key]).filter(Boolean)
-  const pinnedSet = new Set(FIRST_FOUR_KEYS)
-  const rest = Object.entries(miniCardByKey)
-    .filter(([key]) => !pinnedSet.has(key))
-    .map(([, url]) => url)
-
-  // Fisher-Yates shuffle for all remaining photos
-  for (let i = rest.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const tmp = rest[i]
-    rest[i] = rest[j]
-    rest[j] = tmp
-  }
-
-  return [...pinned, ...rest]
-}
-
-const MINI_CARD_IMAGES = buildOrderedMiniCards()
+// Shared ordered list of all 39 mini-card photos (p36, p33, p23, p19 first, remaining shuffled)
+const MINI_CARD_IMAGES = MINI_CARD_URLS
 
 const TOTAL_CARDS = 39
 const ATLAS_COLS = 8
@@ -200,16 +170,16 @@ function createDynamicPhotoGeometry(cards) {
 }
 
 const LOCAL_PHOTO_CORNERS = [
-  // Front (+Z)
-  new THREE.Vector3(-PHOTO_W / 2, -PHOTO_H / 2, 0.011),
-  new THREE.Vector3(PHOTO_W / 2, -PHOTO_H / 2, 0.011),
-  new THREE.Vector3(PHOTO_W / 2, PHOTO_H / 2, 0.011),
-  new THREE.Vector3(-PHOTO_W / 2, PHOTO_H / 2, 0.011),
+  // Front (+Z) — clearly separated from the 0.018-thick frame (faces at ±0.009) to eliminate mobile Z-fighting flicker
+  new THREE.Vector3(-PHOTO_W / 2, -PHOTO_H / 2, 0.022),
+  new THREE.Vector3(PHOTO_W / 2, -PHOTO_H / 2, 0.022),
+  new THREE.Vector3(PHOTO_W / 2, PHOTO_H / 2, 0.022),
+  new THREE.Vector3(-PHOTO_W / 2, PHOTO_H / 2, 0.022),
   // Back (-Z)
-  new THREE.Vector3(-PHOTO_W / 2, -PHOTO_H / 2, -0.011),
-  new THREE.Vector3(PHOTO_W / 2, -PHOTO_H / 2, -0.011),
-  new THREE.Vector3(PHOTO_W / 2, PHOTO_H / 2, -0.011),
-  new THREE.Vector3(-PHOTO_W / 2, PHOTO_H / 2, -0.011),
+  new THREE.Vector3(-PHOTO_W / 2, -PHOTO_H / 2, -0.022),
+  new THREE.Vector3(PHOTO_W / 2, -PHOTO_H / 2, -0.022),
+  new THREE.Vector3(PHOTO_W / 2, PHOTO_H / 2, -0.022),
+  new THREE.Vector3(-PHOTO_W / 2, PHOTO_H / 2, -0.022),
 ]
 
 export default function TunnelPhotoCards({ mobile, windUniforms }) {
@@ -236,11 +206,13 @@ export default function TunnelPhotoCards({ mobile, windUniforms }) {
   }
   const prevCamZRef = useRef(null)
 
+  const gl = useThree((state) => state.gl)
+  const gfx = getGraphicsProfile(mobile)
   // Build single GPU Texture Atlas containing all 39 unique photos from src/images/mini-cards/
   useEffect(() => {
     let alive = true
-    const tileW = mobile ? 128 : 256
-    const tileH = mobile ? 160 : 320 // Portrait 4:5 matching photo frame ratio cleanly!
+    const tileW = gfx.miniCardTileW
+    const tileH = gfx.miniCardTileH
     const canvas = document.createElement('canvas')
     canvas.width = ATLAS_COLS * tileW
     canvas.height = ATLAS_ROWS * tileH
@@ -251,9 +223,10 @@ export default function TunnelPhotoCards({ mobile, windUniforms }) {
 
     const texture = new THREE.CanvasTexture(canvas)
     texture.colorSpace = THREE.SRGBColorSpace
-    texture.minFilter = THREE.LinearFilter
+    texture.generateMipmaps = true
+    texture.minFilter = THREE.LinearMipmapLinearFilter
     texture.magFilter = THREE.LinearFilter
-    texture.generateMipmaps = false
+    texture.anisotropy = getSafeAnisotropy(gl, gfx.photoAnisotropy)
     setAtlasTexture(texture)
 
     let dirty = false
@@ -509,7 +482,13 @@ export default function TunnelPhotoCards({ mobile, windUniforms }) {
       <instancedMesh ref={petalRef} args={[assets.petalGeo, assets.petalMat, TOTAL_CARDS]} frustumCulled={false} />
       {atlasTexture && (
         <mesh geometry={assets.photoGeo} frustumCulled={false}>
-          <meshBasicMaterial map={atlasTexture} color="#f5f1ea" />
+          <meshBasicMaterial
+            map={atlasTexture}
+            color="#f5f1ea"
+            polygonOffset
+            polygonOffsetFactor={-2}
+            polygonOffsetUnits={-2}
+          />
         </mesh>
       )}
     </group>

@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
 import * as THREE from 'three'
 import { playWheelTick } from '../../lib/audio'
+import { getGraphicsProfile, getSafeAnisotropy } from '../../lib/graphicsProfile'
 import {
   computeTargetRotationZ,
   getSliceIndexAtPointer,
@@ -138,7 +139,7 @@ export default function SpinWheelScene({
 
   const assets = useMemo(() => {
     const faceTex = createWheelFaceTexture()
-    faceTex.anisotropy = Math.min(mobile ? 2 : 4, gl.capabilities.getMaxAnisotropy())
+    faceTex.anisotropy = getSafeAnisotropy(gl, getGraphicsProfile(mobile).textAnisotropy)
 
     const heartGeo = new THREE.ExtrudeGeometry(createHeartShape(0.75), {
       depth: 0.08,
@@ -149,17 +150,14 @@ export default function SpinWheelScene({
     })
 
     const spokeGeo = new THREE.BoxGeometry(0.036, WHEEL_RADIUS - 0.16, 0.038)
-    const spokeMat = new THREE.MeshPhysicalMaterial({
-      color: '#e5bc5c',
-      metalness: 0.9,
-      roughness: 0.2,
-      clearcoat: 0.7,
-    })
+    const spokeMat = mobile
+      ? new THREE.MeshStandardMaterial({ color: '#e5bc5c', metalness: 0.88, roughness: 0.22 })
+      : new THREE.MeshPhysicalMaterial({ color: '#e5bc5c', metalness: 0.9, roughness: 0.2, clearcoat: 0.7 })
 
     const bulbGeo = new THREE.SphereGeometry(0.068, 10, 8)
     const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
     const pegGeo = new THREE.SphereGeometry(0.065, 10, 8)
-    const pegMat = new THREE.MeshPhysicalMaterial({ color: '#ffe599', metalness: 0.95, roughness: 0.16 })
+    const pegMat = new THREE.MeshStandardMaterial({ color: '#ffe599', metalness: 0.92, roughness: 0.18 })
 
     // Fixed triangular golden pointer pointing downward onto 12 o'clock rim
     const ptrShape = new THREE.Shape()
@@ -312,38 +310,38 @@ export default function SpinWheelScene({
 
       {/* Ornate brushed-gold pedestal stand */}
       <group position={[0, 0, -0.36]}>
-        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[1.05, 1.32, 0.28, 36]} />
-          <meshPhysicalMaterial color="#dfb353" metalness={0.86} roughness={0.24} clearcoat={0.5} />
+        <mesh position={[0, 0.14, 0]} castShadow={!mobile} receiveShadow={!mobile}>
+          <cylinderGeometry args={[1.05, 1.32, 0.28, mobile ? 24 : 36]} />
+          <meshStandardMaterial color="#dfb353" metalness={0.86} roughness={0.24} />
         </mesh>
-        <mesh position={[0, 1.48, 0]} castShadow>
-          <cylinderGeometry args={[0.18, 0.34, 2.6, 24]} />
-          <meshPhysicalMaterial color="#d2a241" metalness={0.88} roughness={0.24} />
+        <mesh position={[0, 1.48, 0]} castShadow={!mobile}>
+          <cylinderGeometry args={[0.18, 0.34, 2.6, mobile ? 16 : 24]} />
+          <meshStandardMaterial color="#d2a241" metalness={0.88} roughness={0.24} />
         </mesh>
       </group>
 
       {/* Rotating 3D Prize Wheel */}
       <group ref={wheelRef} position={[0, 2.95, 0]}>
         {/* Solid thick wheel drum body */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[WHEEL_RADIUS, WHEEL_RADIUS, WHEEL_DEPTH, 64]} />
-          <meshPhysicalMaterial color="#d8a846" metalness={0.82} roughness={0.26} clearcoat={0.6} />
+        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow={!mobile} receiveShadow={!mobile}>
+          <cylinderGeometry args={[WHEEL_RADIUS, WHEEL_RADIUS, WHEEL_DEPTH, mobile ? 40 : 64]} />
+          <meshStandardMaterial color="#d8a846" metalness={0.84} roughness={0.24} />
         </mesh>
 
         {/* Crisp 8-slice illustrated front face */}
         <mesh position={[0, 0, WHEEL_DEPTH / 2 + 0.008]}>
-          <circleGeometry args={[WHEEL_RADIUS - 0.05, 64]} />
+          <circleGeometry args={[WHEEL_RADIUS - 0.05, mobile ? 40 : 64]} />
           <meshStandardMaterial map={assets.faceTex} roughness={0.36} metalness={0.08} />
         </mesh>
 
         {/* Beveled outer golden rim torus */}
         <mesh position={[0, 0, WHEEL_DEPTH / 2 - 0.01]}>
-          <torusGeometry args={[WHEEL_RADIUS + 0.08, 0.16, 18, 72]} />
-          <meshPhysicalMaterial color="#efc665" metalness={0.92} roughness={0.18} clearcoat={0.85} />
+          <torusGeometry args={[WHEEL_RADIUS + 0.08, 0.16, mobile ? 12 : 18, mobile ? 48 : 72]} />
+          <meshStandardMaterial color="#efc665" metalness={0.92} roughness={0.18} />
         </mesh>
         <mesh position={[0, 0, -WHEEL_DEPTH / 2 + 0.01]}>
-          <torusGeometry args={[WHEEL_RADIUS + 0.08, 0.14, 14, 72]} />
-          <meshPhysicalMaterial color="#c9993a" metalness={0.88} roughness={0.24} />
+          <torusGeometry args={[WHEEL_RADIUS + 0.08, 0.14, mobile ? 10 : 14, mobile ? 48 : 72]} />
+          <meshStandardMaterial color="#c9993a" metalness={0.88} roughness={0.24} />
         </mesh>
 
         {/* 8 raised metallic gold slice divider spokes */}
@@ -371,21 +369,20 @@ export default function SpinWheelScene({
 
         {/* Tiered ornate golden center hub + blush heart emblem */}
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, WHEEL_DEPTH / 2 + 0.04]}>
-          <cylinderGeometry args={[0.48, 0.56, 0.12, 32]} />
-          <meshPhysicalMaterial color="#ecc460" metalness={0.92} roughness={0.18} clearcoat={0.8} />
+          <cylinderGeometry args={[0.48, 0.56, 0.12, mobile ? 24 : 32]} />
+          <meshStandardMaterial color="#ecc460" metalness={0.92} roughness={0.18} />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, WHEEL_DEPTH / 2 + 0.11]}>
-          <cylinderGeometry args={[0.36, 0.42, 0.08, 32]} />
-          <meshPhysicalMaterial color="#fff3f6" metalness={0.12} roughness={0.28} clearcoat={0.75} />
+          <cylinderGeometry args={[0.36, 0.42, 0.08, mobile ? 24 : 32]} />
+          <meshStandardMaterial color="#fff3f6" metalness={0.14} roughness={0.26} />
         </mesh>
         <mesh geometry={assets.heartGeo} position={[0, 0.015, WHEEL_DEPTH / 2 + 0.145]}>
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#ea648e"
-            metalness={0.35}
+            metalness={0.38}
             roughness={0.22}
-            clearcoat={0.9}
             emissive="#ff709d"
-            emissiveIntensity={0.42}
+            emissiveIntensity={0.44}
           />
         </mesh>
       </group>
@@ -393,18 +390,17 @@ export default function SpinWheelScene({
       {/* Fixed golden pointer mounted at the top 12 o'clock position */}
       <group position={[0, 2.95 + WHEEL_RADIUS + 0.34, WHEEL_DEPTH / 2 + 0.13]}>
         <mesh position={[0, 0.04, 0.05]}>
-          <sphereGeometry args={[0.12, 14, 12]} />
-          <meshPhysicalMaterial color="#f5cf6c" metalness={0.95} roughness={0.15} />
+          <sphereGeometry args={[0.12, 12, 10]} />
+          <meshStandardMaterial color="#f5cf6c" metalness={0.95} roughness={0.15} />
         </mesh>
         <group ref={pointerRef}>
-          <mesh geometry={assets.ptrGeo} position={[0, 0, -0.055]} castShadow>
-            <meshPhysicalMaterial
+          <mesh geometry={assets.ptrGeo} position={[0, 0, -0.055]} castShadow={!mobile}>
+            <meshStandardMaterial
               color="#ffd25e"
               metalness={0.92}
               roughness={0.16}
-              clearcoat={0.85}
               emissive="#ffba3b"
-              emissiveIntensity={0.32}
+              emissiveIntensity={0.34}
             />
           </mesh>
         </group>

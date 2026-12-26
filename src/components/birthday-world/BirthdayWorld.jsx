@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Stars } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { getResponsiveCameraProfile } from '../memory-gallery/MemoryGalleryConfig'
+import { getGraphicsProfile } from '../../lib/graphicsProfile'
 import { createWindUniforms, useWindField } from '../TulipWind'
 import CelebrationArea from './CelebrationArea'
 import DecoratedBridge from './DecoratedBridge'
@@ -27,10 +28,11 @@ function NightMoon() {
   )
 }
 
-export default function BirthdayWorld({ mobile, welcomeStarted, onReady, onGiftSelect, onBalloonKiss, onCakeClick }) {
+export default function BirthdayWorld({ mobile, welcomeStarted, onReady, onGiftSelect, onBalloonKiss, onCakeClick, onLetterClick }) {
   const width = useThree((state) => state.size.width)
   const height = useThree((state) => state.size.height)
   const profile = useMemo(() => getResponsiveCameraProfile(width, height), [width, height])
+  const gfx = getGraphicsProfile(mobile)
   const windUniforms = useMemo(createWindUniforms, [])
   useWindField(windUniforms)
 
@@ -43,7 +45,7 @@ export default function BirthdayWorld({ mobile, welcomeStarted, onReady, onGiftS
       <Stars
         radius={190}
         depth={70}
-        count={mobile ? 1200 : 2800}
+        count={gfx.stars}
         factor={mobile ? 3.5 : 4.2}
         saturation={0.25}
         fade
@@ -52,11 +54,11 @@ export default function BirthdayWorld({ mobile, welcomeStarted, onReady, onGiftS
       <NightMoon />
       <group position={[0, 0, profile.endZ]}>
         <FlowerPark mobile={mobile} windUniforms={windUniforms} />
-        <Waterway />
+        <Waterway mobile={mobile} />
         <DecoratedBridge mobile={mobile} />
         <SerialLightTunnel mobile={mobile} />
         <TunnelPhotoCards mobile={mobile} windUniforms={windUniforms} />
-        <CelebrationArea mobile={mobile} welcomeStarted={welcomeStarted} windUniforms={windUniforms} onGiftSelect={onGiftSelect} onBalloonKiss={onBalloonKiss} onCakeClick={onCakeClick} />
+        <CelebrationArea mobile={mobile} welcomeStarted={welcomeStarted} windUniforms={windUniforms} onGiftSelect={onGiftSelect} onBalloonKiss={onBalloonKiss} onCakeClick={onCakeClick} onLetterClick={onLetterClick} />
         <PetalRain mobile={mobile} welcomeStarted={welcomeStarted} windUniforms={windUniforms} />
         <Fireflies mobile={mobile} />
       </group>

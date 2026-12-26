@@ -11,15 +11,20 @@ export default function MysteryGameOverlay({
   onStartDoorUnlock,
   onEnterMemories,
   onReplay,
+  flowMode = false,
 }) {
   if (gamePhase === 'idle') return null
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-between px-4 py-6 sm:py-8">
+    <div
+      className={`pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-between px-4 pt-6 sm:pt-8 ${
+        flowMode ? 'pb-[calc(max(12px,env(safe-area-inset-bottom))+68px)] sm:pb-24' : 'pb-6 sm:pb-8'
+      }`}
+    >
       {/* Top Round Pill */}
       {(gamePhase === 'pick' || gamePhase === 'result') && (
         <div
-          className="pointer-events-auto flex items-center gap-3 rounded-full border border-[#f5c7d7]/75 bg-[#200e1c]/90 px-5 py-2 text-xs text-[#fff8fb] shadow-lg backdrop-blur-md sm:text-sm"
+          className="pointer-events-auto flex items-center gap-3 rounded-full border border-[#f5c7d7]/75 bg-[#200e1c]/[0.92] px-5 py-2 text-xs text-[#fff8fb] shadow-lg sm:backdrop-blur-md sm:text-sm"
           style={{ fontFamily: '"Courier Prime", monospace' }}
         >
           <span className="font-bold text-[#ffd982]">Round {roundNumber}</span>
@@ -37,11 +42,11 @@ export default function MysteryGameOverlay({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.97 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto my-auto flex w-[min(92vw,520px)] flex-col items-center gap-5 rounded-3xl border border-[#f5c8d8]/85 bg-gradient-to-b from-[#fff7fa]/98 via-[#fffcf8]/96 to-[#fdebf2]/98 p-6 text-center text-[#2c101b] shadow-[0_24px_80px_rgba(0,0,0,0.58)] backdrop-blur-md sm:p-8"
+            className="pointer-events-auto my-auto flex w-[min(92vw,520px)] flex-col items-center gap-5 rounded-3xl border border-[#f5c8d8]/85 bg-gradient-to-b from-[#fff7fa]/[0.98] via-[#fffcf8]/[0.97] to-[#fdebf2]/[0.98] p-6 text-center text-[#2c101b] shadow-[0_24px_80px_rgba(0,0,0,0.58)] sm:p-8 sm:backdrop-blur-md"
           >
             <p
               className="text-3xl text-[#b63c65] sm:text-4xl"
-              style={{ fontFamily: '"Great Vibes", cursive' }}
+              style={{ fontFamily: '"Quiska", "Emilys Candy", Georgia, serif' }}
             >
               5 Mystery Gift Boxes
             </p>
@@ -77,7 +82,7 @@ export default function MysteryGameOverlay({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
             transition={{ duration: 0.3 }}
-            className="pointer-events-auto mt-auto flex w-[min(94vw,520px)] flex-col items-center gap-3 rounded-3xl border border-[#f5c8d8]/75 bg-[#200e1c]/90 px-5 py-4 text-center shadow-2xl backdrop-blur-md"
+            className="pointer-events-auto mt-auto flex w-[min(94vw,520px)] flex-col items-center gap-3 rounded-3xl border border-[#f5c8d8]/75 bg-[#200e1c]/[0.94] px-5 py-4 text-center shadow-2xl sm:backdrop-blur-md"
           >
             <p
               className="text-xs font-bold tracking-[0.14em] text-[#ffd9a0] uppercase sm:text-sm"
@@ -113,11 +118,11 @@ export default function MysteryGameOverlay({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10 }}
             transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto mt-auto flex w-[min(92vw,520px)] flex-col items-center gap-3 rounded-3xl border-2 border-[#f2c46d]/85 bg-gradient-to-b from-[#fff7fa]/96 to-[#fde8f0]/96 p-5 text-center text-[#3d1c29] shadow-[0_22px_70px_rgba(0,0,0,0.55)] backdrop-blur-md sm:p-7"
+            className="pointer-events-auto mt-auto flex w-[min(92vw,520px)] flex-col items-center gap-3 rounded-3xl border-2 border-[#f2c46d]/85 bg-gradient-to-b from-[#fff7fa]/[0.98] to-[#fde8f0]/[0.98] p-5 text-center text-[#3d1c29] shadow-[0_22px_70px_rgba(0,0,0,0.55)] sm:p-7 sm:backdrop-blur-md"
           >
             {pickedResult.isKey ? (
               <>
-                <p className="text-3xl text-[#b63c65] sm:text-4xl" style={{ fontFamily: '"Great Vibes", cursive' }}>
+                <p className="text-3xl text-[#b63c65] sm:text-4xl" style={{ fontFamily: '"Quiska", "Emilys Candy", Georgia, serif' }}>
                   You Found the Key! 🔑
                 </p>
                 <p className="text-sm font-bold leading-relaxed sm:text-base" style={{ fontFamily: '"Courier Prime", monospace' }}>
@@ -142,7 +147,7 @@ export default function MysteryGameOverlay({
                 <p className="text-xs font-bold tracking-[0.2em] text-[#a53b60] uppercase" style={{ fontFamily: '"Courier Prime", monospace' }}>
                   Oops! No Key in This Box! 🤭
                 </p>
-                <p className="text-2xl text-[#9a284f] sm:text-3xl" style={{ fontFamily: '"Great Vibes", cursive' }}>
+                <p className="text-2xl text-[#9a284f] sm:text-3xl" style={{ fontFamily: '"Quiska", "Emilys Candy", Georgia, serif' }}>
                   {pickedResult.message}
                 </p>
                 <p className="text-xs text-[#6e3449]" style={{ fontFamily: '"Courier Prime", monospace' }}>
@@ -173,9 +178,9 @@ export default function MysteryGameOverlay({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10 }}
             transition={{ duration: 0.5 }}
-            className="pointer-events-auto my-auto flex w-[min(92vw,520px)] flex-col items-center gap-4 rounded-3xl border-2 border-[#f2c46d]/85 bg-gradient-to-b from-[#fff5f8]/95 to-[#fde8f0]/95 p-6 text-center text-[#3d1c29] shadow-[0_24px_80px_rgba(0,0,0,0.52)] backdrop-blur-md sm:p-7"
+            className="pointer-events-auto my-auto flex w-[min(92vw,520px)] flex-col items-center gap-4 rounded-3xl border-2 border-[#f2c46d]/85 bg-gradient-to-b from-[#fff5f8]/[0.98] to-[#fde8f0]/[0.98] p-6 text-center text-[#3d1c29] shadow-[0_24px_80px_rgba(0,0,0,0.52)] sm:p-7 sm:backdrop-blur-md"
           >
-            <p className="text-2xl text-[#b63c65] sm:text-3xl" style={{ fontFamily: '"Great Vibes", cursive' }}>
+            <p className="text-2xl text-[#b63c65] sm:text-3xl" style={{ fontFamily: '"Quiska", "Emilys Candy", Georgia, serif' }}>
               The Door is Open!
             </p>
             <div className="space-y-2 text-sm font-bold leading-relaxed sm:text-base" style={{ fontFamily: '"Courier Prime", monospace' }}>

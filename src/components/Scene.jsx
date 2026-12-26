@@ -10,13 +10,18 @@ import Corridor from './Corridor'
 import Petals from './Petals'
 import CloudTransition from './CloudTransition'
 import MemoryGallery from './memory-gallery/MemoryGallery'
-import MysteryGameScene, { DoorKeyUnlockSequence } from './mystery-game/MysteryGameScene'
-import SpinWheelScene from './spin-wheel/SpinWheelScene'
-import CakeCuttingScene from './cake-cutting/CakeCuttingScene'
 import Fallback from './Fallback'
 import { scrollState } from '../lib/scrollState'
+import { clampInitialDpr, getGraphicsProfile } from '../lib/graphicsProfile'
+import { bindWebGLContextHandlers, usePageVisible } from '../lib/usePageVisible'
 
 const BirthdayWorld = lazy(() => import('./birthday-world/BirthdayWorld'))
+const MysteryGameScene = lazy(() => import('./mystery-game/MysteryGameScene'))
+const DoorKeyUnlockSequence = lazy(() =>
+  import('./mystery-game/MysteryGameScene').then((m) => ({ default: m.DoorKeyUnlockSequence })),
+)
+const SpinWheelScene = lazy(() => import('./spin-wheel/SpinWheelScene'))
+const CakeCuttingScene = lazy(() => import('./cake-cutting/CakeCuttingScene'))
 
 export default function Scene({
   mobile,
@@ -28,6 +33,7 @@ export default function Scene({
   onWorldRevealComplete,
   onGiftSelect,
   onBalloonKiss,
+  onLetterClick,
   gameSceneActive,
   gameBoxes,
   pickedBoxIndex,
@@ -53,7 +59,13 @@ export default function Scene({
   onCakeCutComplete,
   corridorReturnNonce,
 }) {
-  const [dpr, setDpr] = useState(mobile ? [1, 1.15] : [1, 1.5])
+  const profile = getGraphicsProfile(mobile)
+  const pageVisible = usePageVisible()
+  const [contextLost, setContextLost] = useState(false)
+  const contextCleanupRef = useRef(null)
+  const [dpr, setDpr] = useState(() => clampInitialDpr(profile))
+  const [perfTier, setPerfTier] = useState('high') // 'high' | 'balanced' | 'low'
+  const lastPerfChangeRef = useRef(0)
   const [environmentHidden, setEnvironmentHidden] = useState(false)
   const [worldVisible, setWorldVisible] = useState(false)
   const [worldReady, setWorldReady] = useState(false)
@@ -61,6 +73,7 @@ export default function Scene({
   const environmentRef = useRef()
   const cloudProgress = useRef({ value: 0 })
   const cloudFade = useRef({ value: 0 })
+  const portalOpenProgress = useRef({ value: 0 })
   const transitionComplete = useRef(false)
   const origEnvMaterialsRef = useRef([])
   const handleWorldReady = useCallback(() => setWorldReady(true), [])
@@ -84,11 +97,11 @@ export default function Scene({
       depthWrite: material.depthWrite,
     }))
     origEnvMaterialsRef.current = materialStates
-    materialStates.forEach(({ material }) => {
-      material.transparent = true
-      material.depthWrite = false
-      material.needsUpdate = true
-    })
+
+    // Reset transition state cleanly so the portal door begins closed every time
+    portalOpenProgress.current.value = 0
+    cloudProgress.current.value = 0
+    cloudFade.current.value = 0
 
     const timeline = gsap.timeline({
       onComplete: () => {
@@ -104,18 +117,37 @@ export default function Scene({
         setWorldVisible(true)
       },
     })
+
+    // 1. Brief calm beat so the closed Celebration Door settles cleanly after the Spin Wheel closes
+    // 2. Gracefully swing the Celebration Door open with a slow, natural ease (no sudden pop!)
+    timeline.to(portalOpenProgress.current, {
+      value: 1,
+      duration: 2.35,
+      ease: 'power2.inOut',
+    }, 0.45)
+
+    // 3. Roll dreamy clouds in through the open doorway once it has swung open wide
     timeline.to(cloudProgress.current, {
       value: 1,
-      duration: 2,
+      duration: 2.2,
       ease: 'power2.inOut',
-    }, 0.55)
+    }, 1.95)
+
+    // 4. Switch corridor materials transparent only right before fading out to avoid depth-sorting snap
     if (materialStates.length) {
+      timeline.call(() => {
+        materialStates.forEach(({ material }) => {
+          material.transparent = true
+          material.depthWrite = false
+          material.needsUpdate = true
+        })
+      }, null, 2.2)
       timeline.to([...materials], {
         opacity: 0,
-        duration: 1.8,
+        duration: 1.9,
         ease: 'sine.inOut',
         stagger: 0.002,
-      }, 0.65)
+      }, 2.25)
     }
 
     return () => {
@@ -188,6 +220,7 @@ export default function Scene({
     if (environmentRef.current) environmentRef.current.visible = true
     cloudProgress.current.value = 0
     cloudFade.current.value = 0
+    portalOpenProgress.current.value = 0
     transitionComplete.current = false
     setCakeSceneVisible(false)
     setWorldVisible(false)
@@ -205,18 +238,76 @@ export default function Scene({
     scrollState.cameraPathProgress = 0.92
   }, [corridorReturnNonce])
 
-  const hideBloom = mobile || gameSceneActive || wheelSceneActive || cakeSceneVisible
+  // Sync DPR when switching viewport class (e.g. desktop resize / orientation)
+  useEffect(() => {
+    setDpr(clampInitialDpr(getGraphicsProfile(mobile)))
+    setPerfTier('high')
+  }, [mobile])
+
+  // Hysteresis-guarded adaptive performance scaling (never drops below crisp profile.minDpr!)
+  const handlePerfDecline = useCallback(() => {
+    const now = performance.now()
+    if (now - lastPerfChangeRef.current < 3500) return
+    lastPerfChangeRef.current = now
+    setDpr((cur) => {
+      const next = Math.max(profile.minDpr, +(cur - profile.dprStep).toFixed(2))
+      if (next === cur) setPerfTier('low')
+      else setPerfTier('balanced')
+      return next
+    })
+  }, [profile.dprStep, profile.minDpr])
+
+  const handlePerfIncline = useCallback(() => {
+    const now = performance.now()
+    if (now - lastPerfChangeRef.current < 4000) return
+    lastPerfChangeRef.current = now
+    const ceiling = Math.min(profile.maxDpr, typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : profile.maxDpr)
+    setDpr((cur) => {
+      const next = Math.min(ceiling, +(cur + profile.dprStep).toFixed(2))
+      if (next >= ceiling) setPerfTier('high')
+      return next
+    })
+  }, [profile.dprStep, profile.maxDpr])
+
+  const handleCanvasCreated = useCallback(({ gl }) => {
+    contextCleanupRef.current?.()
+    contextCleanupRef.current = bindWebGLContextHandlers(
+      gl.domElement,
+      () => setContextLost(true),
+      () => setContextLost(false),
+    )
+  }, [])
+
+  useEffect(() => () => {
+    contextCleanupRef.current?.()
+    contextCleanupRef.current = null
+  }, [])
+
+  // Keep Bloom/Vignette stable on Desktop Ultra so color & brightness never jump suddenly
+  const hideBloom = !profile.bloom || gameSceneActive || wheelSceneActive || cakeSceneVisible
 
   return (
+    <>
     <Canvas
       fallback={<Fallback />}
-      shadows={!mobile}
+      frameloop={pageVisible ? 'always' : 'never'}
+      shadows={profile.shadows}
       dpr={dpr}
-      camera={{ position: [0, 1.75, 14], fov: 55, near: 0.1, far: 1000 }}
-      gl={{ powerPreference: 'high-performance', antialias: !mobile }}
+      camera={{ position: [0, 1.75, 14], fov: 55, near: 0.15, far: 360 }}
+      gl={{ powerPreference: profile.powerPreference, antialias: profile.antialias }}
+      onCreated={handleCanvasCreated}
       style={{ position: 'absolute', inset: 0 }}
     >
-      <PerformanceMonitor onDecline={() => setDpr(1)} />
+      <PerformanceMonitor
+        flipflops={5}
+        bounds={() => (mobile ? [22, 42] : [40, 58])}
+        onDecline={handlePerfDecline}
+        onIncline={handlePerfIncline}
+        onFallback={() => {
+          setDpr(profile.minDpr)
+          setPerfTier('low')
+        }}
+      />
       <color attach="background" args={[worldVisible ? '#070b1c' : '#0d0806']} />
       {worldVisible
         ? <fog attach="fog" args={['#0d1630', 46, 165]} />
@@ -227,8 +318,8 @@ export default function Scene({
         position={worldVisible ? [-20, 34, -18] : [4, 10, 8]}
         color={worldVisible ? '#c8dbff' : '#fff0c9'}
         intensity={worldVisible ? (mobile ? 1.35 : 1.65) : (mobile ? 1.2 : 1.8)}
-        castShadow={!mobile}
-        shadow-mapSize={[mobile ? 512 : 2048, mobile ? 512 : 2048]}
+        castShadow={profile.shadows}
+        shadow-mapSize={[profile.shadowMapSize, profile.shadowMapSize]}
         shadow-bias={-0.00015}
         shadow-normalBias={0.018}
         shadow-radius={3}
@@ -246,7 +337,11 @@ export default function Scene({
             doorUnlocked={doorUnlocked}
             doorUnlocking={doorUnlocking}
           />
-          <Corridor mobile={mobile} transitioning={transitioning} />
+          <Corridor
+            mobile={mobile}
+            transitioning={transitioning}
+            portalOpenProgressRef={portalOpenProgress}
+          />
           <Suspense fallback={null}>
             <MemoryGallery
               mobile={mobile}
@@ -255,26 +350,34 @@ export default function Scene({
             />
           </Suspense>
           <Petals mobile={mobile} />
-          <Sparkles count={mobile ? 60 : 160} scale={[4.5, 3.6, 62]} position={[0, 2, -30]} size={mobile ? 2.5 : 3} speed={0.25} opacity={0.7} color="#ffd9a0" />
-          <Sparkles count={mobile ? 25 : 60} scale={[9, 5, 12]} position={[0, 2.5, 8]} size={3} speed={0.2} opacity={0.6} color="#ffd9a0" />
-          <DoorKeyUnlockSequence active={doorUnlocking} onComplete={onDoorUnlockComplete} />
+          <Sparkles count={profile.corridorSparkles} scale={[4.5, 3.6, 62]} position={[0, 2, -30]} size={mobile ? 2.5 : 3} speed={0.25} opacity={0.7} color="#ffd9a0" />
+          <Sparkles count={profile.entranceSparkles} scale={[9, 5, 12]} position={[0, 2.5, 8]} size={3} speed={0.2} opacity={0.6} color="#ffd9a0" />
+          {doorUnlocking && (
+            <Suspense fallback={null}>
+              <DoorKeyUnlockSequence active={doorUnlocking} onComplete={onDoorUnlockComplete} />
+            </Suspense>
+          )}
         </group>
       )}
       {gameSceneActive && (
-        <MysteryGameScene
-          mobile={mobile}
-          boxes={gameBoxes}
-          pickedIndex={pickedBoxIndex}
-          canPick={canPickBox}
-          onPickBox={onPickGameBox}
-        />
+        <Suspense fallback={null}>
+          <MysteryGameScene
+            mobile={mobile}
+            boxes={gameBoxes}
+            pickedIndex={pickedBoxIndex}
+            canPick={canPickBox}
+            onPickBox={onPickGameBox}
+          />
+        </Suspense>
       )}
       {wheelSceneActive && (
-        <SpinWheelScene
-          mobile={mobile}
-          spinRequest={spinRequest}
-          onSpinComplete={onSpinComplete}
-        />
+        <Suspense fallback={null}>
+          <SpinWheelScene
+            mobile={mobile}
+            spinRequest={spinRequest}
+            onSpinComplete={onSpinComplete}
+          />
+        </Suspense>
       )}
       {worldVisible && (
         <group visible={!cakeSceneVisible}>
@@ -286,24 +389,27 @@ export default function Scene({
               onGiftSelect={onGiftSelect}
               onBalloonKiss={onBalloonKiss}
               onCakeClick={onCakeClick}
+              onLetterClick={onLetterClick}
             />
           </Suspense>
         </group>
       )}
       {cakeSceneVisible && (
-        <CakeCuttingScene
-          mobile={mobile}
-          cakeStage={cakeStage}
-          blowLevelRef={blowLevelRef}
-          pointerRef={pointerRef}
-          matchProgressRef={matchProgressRef}
-          cutDragProgressRef={cutDragProgressRef}
-          onMatchLit={onMatchLit}
-          onLightingComplete={onLightingComplete}
-          onPerformCut={onPerformCut}
-          onSliceShowcaseStart={onSliceShowcaseStart}
-          onCutComplete={onCakeCutComplete}
-        />
+        <Suspense fallback={null}>
+          <CakeCuttingScene
+            mobile={mobile}
+            cakeStage={cakeStage}
+            blowLevelRef={blowLevelRef}
+            pointerRef={pointerRef}
+            matchProgressRef={matchProgressRef}
+            cutDragProgressRef={cutDragProgressRef}
+            onMatchLit={onMatchLit}
+            onLightingComplete={onLightingComplete}
+            onPerformCut={onPerformCut}
+            onSliceShowcaseStart={onSliceShowcaseStart}
+            onCutComplete={onCakeCutComplete}
+          />
+        </Suspense>
       )}
       <CloudTransition active={transitioning || cakeStage === 'entering'} progressRef={cloudProgress} fadeRef={cloudFade} mobile={mobile} />
       {!hideBloom && (
@@ -313,5 +419,21 @@ export default function Scene({
         </EffectComposer>
       )}
     </Canvas>
+    {contextLost && (
+      <div className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-4 bg-[#0d0806]/95 px-6 text-center text-[#ffeef5]">
+        <p className="text-xl font-semibold">Restoring 3D View...</p>
+        <p className="max-w-xs text-sm text-[#f5cad8]/80">
+          Your device paused graphics memory briefly. Tap below if it does not resume automatically.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="pink-gloss-btn px-6 py-2.5 text-sm"
+        >
+          <span className="relative z-10">Reload Scene</span>
+        </button>
+      </div>
+    )}
+    </>
   )
 }

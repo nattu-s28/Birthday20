@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -38,7 +38,7 @@ const waterFragmentShader = `
   }
 `
 
-function LotusGarden() {
+function LotusGarden({ mobile }) {
   const random = useMemo(() => {
     let value = 7293
     return () => {
@@ -87,8 +87,10 @@ function LotusGarden() {
     })
     if (leavesRef.current) leavesRef.current.instanceMatrix.needsUpdate = true
 
+    const colorObj = new THREE.Color()
     let petalIndex = 0
     flowers.forEach((flower) => {
+      colorObj.set(flower.color)
       const flowerCos = Math.cos(flower.rotation)
       const flowerSin = Math.sin(flower.rotation)
       for (let petal = 0; petal < 7; petal++) {
@@ -104,7 +106,7 @@ function LotusGarden() {
         rotation.setFromEuler(euler.set(0, flower.rotation - angle, -0.18))
         matrix.compose(position, rotation, scale)
         petalsRef.current?.setMatrixAt(petalIndex, matrix)
-        petalsRef.current?.setColorAt(petalIndex, new THREE.Color(flower.color))
+        petalsRef.current?.setColorAt(petalIndex, colorObj)
         petalIndex++
       }
     })
@@ -123,11 +125,20 @@ function LotusGarden() {
     if (centersRef.current) centersRef.current.instanceMatrix.needsUpdate = true
   }, [flowers, leaves])
 
+  useEffect(() => () => {
+    leafGeometry.dispose()
+    petalGeometry.dispose()
+    centerGeometry.dispose()
+    leafMaterial.dispose()
+    petalMaterial.dispose()
+    centerMaterial.dispose()
+  }, [centerGeometry, centerMaterial, leafGeometry, leafMaterial, petalGeometry, petalMaterial])
+
   return (
     <group position={[0, -0.105, 0]}>
-      <instancedMesh ref={leavesRef} args={[leafGeometry, leafMaterial, leaves.length]} receiveShadow />
-      <instancedMesh ref={petalsRef} args={[petalGeometry, petalMaterial, flowers.length * 7]} castShadow />
-      <instancedMesh ref={centersRef} args={[centerGeometry, centerMaterial, flowers.length]} castShadow />
+      <instancedMesh ref={leavesRef} args={[leafGeometry, leafMaterial, leaves.length]} receiveShadow={!mobile} />
+      <instancedMesh ref={petalsRef} args={[petalGeometry, petalMaterial, flowers.length * 7]} castShadow={!mobile} />
+      <instancedMesh ref={centersRef} args={[centerGeometry, centerMaterial, flowers.length]} castShadow={!mobile} />
     </group>
   )
 }
@@ -220,33 +231,34 @@ function Swans() {
   ))
 }
 
-export default function Waterway() {
+export default function Waterway({ mobile = false }) {
   const material = useMemo(() => new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 } },
     vertexShader: waterVertexShader,
     fragmentShader: waterFragmentShader,
     side: THREE.DoubleSide,
   }), [])
+  useEffect(() => () => material.dispose(), [material])
   useFrame(({ clock }) => {
     material.uniforms.uTime.value = clock.elapsedTime
   })
 
   return (
     <group>
-      <mesh position={[0, -0.49, -25.5]} receiveShadow>
+      <mesh position={[0, -0.49, -25.5]} receiveShadow={!mobile}>
         <boxGeometry args={[130, 0.45, 10.7]} />
         <meshStandardMaterial color="#435b48" roughness={1} />
       </mesh>
       {[-1, 1].map((side) => (
-        <mesh key={side} position={[0, -0.19, -25.5 + side * 5.38]} receiveShadow>
+        <mesh key={side} position={[0, -0.19, -25.5 + side * 5.38]} receiveShadow={!mobile}>
           <boxGeometry args={[130, 0.28, 0.42]} />
           <meshStandardMaterial color={side < 0 ? '#637b59' : '#71835d'} roughness={0.94} />
         </mesh>
       ))}
       <mesh position={[0, -0.12, -25.5]} rotation={[-Math.PI / 2, 0, 0]} material={material}>
-        <planeGeometry args={[130, 10.7, 180, 20]} />
+        <planeGeometry args={[130, 10.7, mobile ? 72 : 180, mobile ? 10 : 20]} />
       </mesh>
-      <LotusGarden />
+      <LotusGarden mobile={mobile} />
       <Swans />
     </group>
   )

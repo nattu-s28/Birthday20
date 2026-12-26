@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { scrollState } from '../lib/scrollState'
 
-export default function CameraControls({ disabled = false }) {
+export default function CameraControls({ disabled = false, flowMode = false }) {
   const activePointer = useRef(null)
 
   const stop = useCallback((event) => {
@@ -40,12 +40,16 @@ export default function CameraControls({ disabled = false }) {
     }
   }, [disabled, stop, stopImmediately])
 
-  const buttonClass = 'flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border border-gold/65 bg-cocoa/75 text-3xl leading-none text-cream shadow-[0_4px_24px_rgba(0,0,0,0.38)] backdrop-blur transition duration-200 hover:bg-gold/25 active:scale-95 active:bg-gold/40 disabled:cursor-not-allowed disabled:opacity-40 sm:h-16 sm:w-16'
+  const buttonClass = 'flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border border-gold/65 bg-cocoa/85 text-3xl leading-none text-cream shadow-[0_4px_24px_rgba(0,0,0,0.38)] transition duration-200 hover:bg-gold/25 active:scale-95 active:bg-gold/40 disabled:cursor-not-allowed disabled:opacity-40 sm:h-16 sm:w-16 sm:backdrop-blur'
 
   return (
     <nav
       aria-label="Camera movement"
-      className="pointer-events-none absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-4"
+      className={`pointer-events-none absolute left-1/2 z-20 flex -translate-x-1/2 gap-4 ${
+        flowMode
+          ? 'bottom-[calc(max(12px,env(safe-area-inset-bottom))+60px)] sm:bottom-[76px]'
+          : 'bottom-5'
+      }`}
     >
       <button
         type="button"

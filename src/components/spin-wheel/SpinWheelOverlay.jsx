@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { KEY_GUARANTEE_INTERVAL } from './spinWheelData'
 import { playButtonSoft } from '../../lib/audio'
 
 function ScrapbookRibbonBow() {
@@ -56,85 +55,21 @@ export default function SpinWheelOverlay({
   wheelPhase, // 'idle' | 'intro' | 'ready' | 'spinning' | 'popup' | 'celebration'
   spinsUsed,
   collectedCount,
-  recentRewards,
-  hasKey,
   currentWin,
   onStartSpinGame,
   onSpin,
   onCollectReward,
   onContinueJourney,
+  flowMode = false,
 }) {
   if (wheelPhase === 'idle') return null
 
-  const spinsUntilGuaranteedKey = hasKey
-    ? 0
-    : KEY_GUARANTEE_INTERVAL - (spinsUsed % KEY_GUARANTEE_INTERVAL)
-
   return (
-    <div className="pointer-events-none fixed inset-0 z-40 flex flex-col justify-between p-4 sm:p-6">
-      {/* Desktop right-side / Mobile top compact Status & Reward Board */}
-      {(wheelPhase === 'ready' || wheelPhase === 'spinning' || wheelPhase === 'popup') && (
-        <motion.aside
-          initial={{ opacity: 0, x: 18 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="pointer-events-auto mx-auto flex w-full max-w-md flex-col gap-2.5 rounded-2xl border border-[#f2c87a]/85 bg-[#200e1c]/92 p-3.5 text-[#fff8fb] shadow-[0_14px_40px_rgba(0,0,0,0.5)] lg:fixed lg:right-6 lg:top-1/2 lg:mx-0 lg:w-64 lg:-translate-y-1/2 lg:p-5"
-          style={{ fontFamily: '"Courier Prime", monospace' }}
-        >
-          <div className="flex items-center justify-between border-b border-white/15 pb-2 text-xs">
-            <span className="font-bold tracking-wider text-[#ffd882] uppercase">Door Key Quest</span>
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${hasKey ? 'bg-[#ffd875]/30 text-[#ffe699]' : 'bg-white/10 text-[#ffcee0]'}`}>
-              {hasKey ? '🔑 Found!' : '🔒 Locked'}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between text-[11px] text-[#ffdce8]">
-            <span>Spins: <strong>{spinsUsed}</strong></span>
-            <span>Gifts: <strong>{collectedCount}</strong></span>
-          </div>
-
-          {!hasKey && (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[10px] text-[#ffe8b5]">
-                <span>{spinsUsed < 10 ? 'Warm-up spins' : 'Key guaranteed in'}</span>
-                <strong>
-                  {spinsUsed < 10
-                    ? `${spinsUsed} / 10`
-                    : `${spinsUntilGuaranteedKey} spin${spinsUntilGuaranteedKey === 1 ? '' : 's'}`}
-                </strong>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#ff96bc] via-[#ffd875] to-[#ff96bc] transition-all duration-300"
-                  style={{ width: `${(((spinsUsed % KEY_GUARANTEE_INTERVAL) / KEY_GUARANTEE_INTERVAL) * 100)}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Last 3 collected gifts strip */}
-          <div className="grid grid-cols-3 gap-2 pt-1 lg:grid-cols-1">
-            {Array.from({ length: 3 }, (_, slotIdx) => {
-              const item = recentRewards[slotIdx]
-              return (
-                <div
-                  key={slotIdx}
-                  className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-center transition lg:flex-row lg:gap-2.5 lg:px-3 lg:text-left ${
-                    item
-                      ? 'border-[#f2c87a]/80 bg-[#fff2f6]/15 text-[#fff6f9]'
-                      : 'border-dashed border-white/25 bg-white/5 text-white/40'
-                  }`}
-                >
-                  <span className="text-xl leading-none">{item ? item.icon : '✨'}</span>
-                  <span className="truncate text-[10px] leading-tight font-bold lg:text-xs">
-                    {item ? item.shortLabel : `Gift ${slotIdx + 1}`}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </motion.aside>
-      )}
-
+    <div
+      className={`pointer-events-none fixed inset-0 z-40 flex flex-col justify-between px-4 pt-4 sm:px-6 sm:pt-6 ${
+        flowMode ? 'pb-[calc(max(12px,env(safe-area-inset-bottom))+68px)] sm:pb-24' : 'pb-4 sm:pb-6'
+      }`}
+    >
       <AnimatePresence mode="wait">
         {/* 1. INTRODUCTION SCREEN */}
         {wheelPhase === 'intro' && (
@@ -144,11 +79,11 @@ export default function SpinWheelOverlay({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.45 }}
-            className="pointer-events-auto m-auto flex w-[min(92vw,520px)] flex-col items-center gap-5 rounded-3xl border-2 border-[#f2c87a]/80 bg-gradient-to-b from-[#fff5f8]/95 via-[#fffaf5]/92 to-[#fce7ef]/95 p-6 text-center text-[#3d1c29] shadow-[0_24px_80px_rgba(0,0,0,0.52)] backdrop-blur-md sm:p-8"
+            className="pointer-events-auto m-auto flex w-[min(92vw,520px)] flex-col items-center gap-5 rounded-3xl border-2 border-[#f2c87a]/80 bg-gradient-to-b from-[#fff5f8]/[0.98] via-[#fffaf5]/[0.96] to-[#fce7ef]/[0.98] p-6 text-center text-[#3d1c29] shadow-[0_24px_80px_rgba(0,0,0,0.52)] sm:p-8 sm:backdrop-blur-md"
           >
             <p
               className="text-3xl text-[#b63c65] sm:text-4xl"
-              style={{ fontFamily: '"Great Vibes", cursive' }}
+              style={{ fontFamily: '"Quiska", "Emilys Candy", Georgia, serif' }}
             >
               Magical Birthday Wheel
             </p>
@@ -207,14 +142,14 @@ export default function SpinWheelOverlay({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[#140912]/76 p-4"
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[#140912]/[0.76] p-4"
           >
             <motion.article
-              initial={{ scale: 0.78, opacity: 0, y: 20 }}
+              initial={{ scale: 0.84, opacity: 0, y: 14 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.88, opacity: 0 }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              className="relative flex max-h-[90svh] w-[min(92vw,460px)] flex-col items-center gap-2.5 overflow-y-auto rounded-2xl border-[3px] border-[#d9ab4d] p-6 text-center text-[#3e241b] shadow-[0_26px_90px_rgba(0,0,0,0.62)] sm:p-7"
+              exit={{ scale: 0.92, opacity: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="relative flex max-h-[90svh] w-[min(92vw,460px)] flex-col items-center gap-2.5 overflow-y-auto rounded-2xl border-[3px] border-[#d9ab4d] p-6 text-center text-[#3e241b] shadow-[0_26px_90px_rgba(0,0,0,0.62)] will-change-transform sm:p-7"
               style={{
                 background: 'radial-gradient(ellipse at 50% 35%, #fffaf0 0%, #f5e5c8 68%, #ebd2a7 100%)',
                 boxShadow: '0 26px 90px rgba(0,0,0,0.62), inset 0 0 26px rgba(176, 126, 62, 0.22)',
@@ -234,10 +169,10 @@ export default function SpinWheelOverlay({
 
               {/* Show animated emoji reward icon only (no memory images) */}
               <motion.span
-                initial={{ scale: 0.4, rotate: -15 }}
-                animate={{ scale: [0.4, 1.25, 1], rotate: 0 }}
-                transition={{ duration: 0.5 }}
-                className="my-2 text-7xl sm:text-8xl"
+                initial={{ scale: 0.65, rotate: -10 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                className="my-2 text-7xl will-change-transform sm:text-8xl"
                 aria-hidden="true"
               >
                 {currentWin.icon}
@@ -245,7 +180,7 @@ export default function SpinWheelOverlay({
 
               <h3
                 className="text-2xl text-[#8d2c4d] sm:text-3xl"
-                style={{ fontFamily: '"Great Vibes", cursive' }}
+                style={{ fontFamily: '"Quiska", "Emilys Candy", Georgia, serif' }}
               >
                 {currentWin.name}
               </h3>
@@ -253,7 +188,7 @@ export default function SpinWheelOverlay({
               {currentWin.highlightText && (
                 <p
                   className="rounded-full border border-[#d9a84f]/70 bg-[#fff5d9] px-4 py-1 text-lg text-[#9c2f55] sm:text-xl"
-                  style={{ fontFamily: '"Great Vibes", cursive' }}
+                  style={{ fontFamily: '"Quiska", "Emilys Candy", Georgia, serif' }}
                 >
                   {currentWin.highlightText}
                 </p>
@@ -291,7 +226,7 @@ export default function SpinWheelOverlay({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-b from-[#2f1428]/95 via-[#421933]/94 to-[#1f0d1b]/97 p-5 text-center"
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-b from-[#2f1428]/95 via-[#421933]/[0.94] to-[#1f0d1b]/[0.97] p-5 text-center"
           >
             <ConfettiShower />
             <motion.div
@@ -309,7 +244,7 @@ export default function SpinWheelOverlay({
               </p>
               <p
                 className="text-3xl text-[#b63c65] sm:text-5xl"
-                style={{ fontFamily: '"Great Vibes", cursive' }}
+                style={{ fontFamily: '"Quiska", "Emilys Candy", Georgia, serif' }}
               >
                 Happy Birthday, En Uyire! ❤️
               </p>

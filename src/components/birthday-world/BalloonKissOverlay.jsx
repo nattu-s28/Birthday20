@@ -51,8 +51,8 @@ export default function BalloonKissOverlay({ kissEvent, onDone }) {
                 times: [0, 0.34, 0.62, 1],
                 ease: 'easeOut',
               }}
-              className="select-none text-7xl sm:text-8xl"
-              style={{ filter: 'drop-shadow(0 0 28px rgba(255, 78, 136, 0.85))' }}
+              className="select-none text-7xl will-change-transform sm:text-8xl"
+              style={{ textShadow: '0 0 24px rgba(255, 78, 136, 0.85)' }}
               aria-hidden="true"
             >
               💋
@@ -99,7 +99,7 @@ export default function BalloonKissOverlay({ kissEvent, onDone }) {
               }}
               className="absolute whitespace-nowrap px-4 text-center text-4xl sm:text-6xl md:text-7xl"
               style={{
-                fontFamily: '"Great Vibes", "Segoe Script", cursive',
+                fontFamily: '"Quiska", "Emilys Candy", Georgia, serif',
                 color: '#fff4f7',
                 textShadow:
                   '0 0 18px rgba(255, 72, 132, 0.95), 0 0 42px rgba(255, 130, 180, 0.85), 0 4px 18px rgba(0, 0, 0, 0.5)',

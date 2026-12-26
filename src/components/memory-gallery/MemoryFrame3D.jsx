@@ -11,6 +11,7 @@ export default function MemoryFrame3D({
   frameGeometry,
   photoGeometry,
   decorationMaterial,
+  mobile = false,
   onSelect,
 }) {
   const captionMaterial = useMemo(() => frame.caption
@@ -54,6 +55,7 @@ export default function MemoryFrame3D({
           image={frame.image}
           fit={frame.fit}
           geometry={photoGeometry}
+          mobile={mobile}
           onClick={handleSelect}
           onPointerOver={handlePointerOver}
           onPointerOut={handlePointerOut}

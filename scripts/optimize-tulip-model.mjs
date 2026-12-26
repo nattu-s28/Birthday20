@@ -4,7 +4,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { SimplifyModifier } from 'three/examples/jsm/modifiers/SimplifyModifier.js'
 
-const sourcePath = new URL('../public/models/tulips/Tulips.glb', import.meta.url)
+const sourcePath = new URL('./source-models/Tulips.glb', import.meta.url)
 const outputPath = new URL('../public/models/tulips/Tulips-optimized.glb', import.meta.url)
 const TARGET_VERTEX_RATIO = 0.05
 

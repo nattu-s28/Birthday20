@@ -64,13 +64,13 @@ export default function MemoryCard({ frame, onClose }) {
           role="presentation"
           onClick={onClose}
         >
-          <div className="absolute inset-0 bg-[#120b08]/75 backdrop-blur-[3px]" />
+          <div className="absolute inset-0 bg-[#120b08]/[0.86] sm:bg-[#120b08]/75 sm:backdrop-blur-[3px]" />
           <motion.article
-            initial={{ opacity: 0, scale: 0.92, y: 22 }}
+            initial={{ opacity: 0, scale: 0.94, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }}
-            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-            className="memory-card-paper relative z-10 flex h-[min(88svh,780px)] w-[min(90vw,440px)] flex-col"
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="memory-card-paper relative z-10 flex h-[min(88svh,780px)] w-[min(90vw,440px)] flex-col will-change-transform"
             role="dialog"
             aria-modal="true"
             aria-label={`Memory ${frame.id}`}
@@ -96,10 +96,9 @@ export default function MemoryCard({ frame, onClose }) {
                     key={frame.image}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 0.5, delay: 0.12 }}
+                    transition={{ duration: 0.22 }}
                     src={frame.image}
                     alt={frame.caption || 'Memory photograph'}
-                    loading="lazy"
                     decoding="async"
                     onError={() => setImageFailed(true)}
                     className="h-full w-full"
@@ -119,9 +118,9 @@ export default function MemoryCard({ frame, onClose }) {
               {frame.date && <p className="memory-card-date">{frame.date}</p>}
               {frame.caption && (
                 <motion.p
-                  initial={{ opacity: 0, y: 5 }}
+                  initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.3 }}
+                  transition={{ duration: 0.22, delay: 0.06 }}
                   className="memory-card-caption"
                   style={{ textAlign: captionAlignment }}
                 >

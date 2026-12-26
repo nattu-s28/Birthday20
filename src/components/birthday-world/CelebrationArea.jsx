@@ -9,6 +9,7 @@ import { LUXURY_GIFTS } from './luxuryGifts'
 import { scrollState } from '../../lib/scrollState'
 import { playBalloonPop } from '../../lib/audio'
 import { attachWindShader } from '../TulipWind'
+import { getGraphicsProfile } from '../../lib/graphicsProfile'
 
 const CAKE_MODEL_URL = '/models/Cake/Birthday_Cake_Siva_Mah.glb'
 const GIFT_MODEL_URL = '/models/Gift/Luxury_Gift_Box.glb'
@@ -117,8 +118,9 @@ function TulipArchInstances({ mobile, windUniforms }) {
     // 1. basePlacements: full tulips (stem + leaves + petals) wrapping outer, sideways & inner arch
     // 2. bloomPlacements: petal-head-only instances recessed along -Z so colorful tulip heads sit
     //    flush directly over the green centerline spine (red-marked gap) with zero green spaces!
-    const baseTotal = mobile ? 200 : 400
-    const bloomTotal = mobile ? 210 : 420
+    const baseTotal = mobile ? 140 : 400
+    const bloomTotal = mobile ? 160 : 420
+    const mobileBoost = mobile ? 1.14 : 1
     const upAxis = new THREE.Vector3(0, 1, 0)
     const normal = new THREE.Vector3()
     const binormal = new THREE.Vector3(0, 0, 1) // front (+Z)
@@ -182,7 +184,7 @@ function TulipArchInstances({ mobile, windUniforms }) {
       spinQuat.setFromAxisAngle(upAxis, random() * Math.PI * 2)
       tmpQuat.multiply(spinQuat)
 
-      const plScale = scaleBase + random() * 0.26
+      const plScale = (scaleBase + random() * 0.26) * mobileBoost
       // Pull full tulips slightly back along -dir so green stems stay tucked behind the flower heads
       const pullBack = -0.18 * plScale
       basePlacements.push({
@@ -216,7 +218,7 @@ function TulipArchInstances({ mobile, windUniforms }) {
       spinQuat.setFromAxisAngle(upAxis, random() * Math.PI * 2)
       tmpQuat.multiply(spinQuat)
 
-      const plScale = (row === 0 ? 1.08 : 0.98) + random() * 0.28
+      const plScale = ((row === 0 ? 1.08 : 0.98) + random() * 0.28) * mobileBoost
       // Position instance origin behind the arch so the colorful flower head lands flush on the spine!
       const tx = pt.x + normal.x * radialOff
       const ty = pt.y + normal.y * radialOff
@@ -313,8 +315,8 @@ function NeonHappyBirthdaySign({ mobile }) {
   const matRef = useRef(null)
 
   const texture = useMemo(() => {
-    const w = mobile ? 640 : 1280
-    const h = mobile ? 320 : 640
+    const w = 1280
+    const h = 640
     const canvas = document.createElement('canvas')
     canvas.width = w
     canvas.height = h
@@ -332,19 +334,28 @@ function NeonHappyBirthdaySign({ mobile }) {
       if (m1 > w * 0.78) size1 = Math.max(Math.round(h * 0.11), Math.floor(size1 * ((w * 0.78) / m1)))
       const size2 = Math.round(h * 0.22)
 
-      // Outer warm amber neon halo (generous margins prevent any rectangular clipping!)
-      ctx.shadowColor = '#ff9c2a'
-      ctx.shadowBlur = h * 0.1
-      ctx.fillStyle = '#ffcf70'
+      // Deep outer warm gold neon bloom aura (extra radiant even without post-processing bloom!)
+      ctx.shadowColor = '#ff8c1a'
+      ctx.shadowBlur = h * 0.16
+      ctx.fillStyle = '#ffb84d'
+      ctx.font = `${size1}px ${fontStack}`
+      ctx.fillText('Happiest Birthday', w / 2, h * 0.36)
+      ctx.font = `${size2}px ${fontStack}`
+      ctx.fillText('Siva Mah', w / 2, h * 0.67)
+
+      // Mid warm amber neon halo
+      ctx.shadowColor = '#ffaa33'
+      ctx.shadowBlur = h * 0.085
+      ctx.fillStyle = '#ffd982'
       ctx.font = `${size1}px ${fontStack}`
       ctx.fillText('Happiest Birthday', w / 2, h * 0.36)
       ctx.font = `${size2}px ${fontStack}`
       ctx.fillText('Siva Mah', w / 2, h * 0.67)
 
       // Bright crisp inner neon tube core
-      ctx.shadowColor = '#ffbe4d'
-      ctx.shadowBlur = h * 0.035
-      ctx.fillStyle = '#fff9e2'
+      ctx.shadowColor = '#ffcf66'
+      ctx.shadowBlur = h * 0.032
+      ctx.fillStyle = '#fffcf0'
       ctx.font = `${size1}px ${fontStack}`
       ctx.fillText('Happiest Birthday', w / 2, h * 0.36)
       ctx.font = `${size2}px ${fontStack}`
@@ -355,6 +366,7 @@ function NeonHappyBirthdaySign({ mobile }) {
     draw()
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = getGraphicsProfile(mobile).textAnisotropy
     tex.needsUpdate = true
 
     const repaint = () => {
@@ -375,9 +387,22 @@ function NeonHappyBirthdaySign({ mobile }) {
   })
 
   return (
-    <group position={[0, 4.02, ARCH_Z + 0.56]}>
+    <group position={[0, 4.08, ARCH_Z + 0.56]}>
+      {/* Soft additive neon aura plane so the sign glows warmly on both mobile and desktop */}
+      <mesh position={[0, 0, -0.02]}>
+        <planeGeometry args={[5.45, 2.73]} />
+        <meshBasicMaterial
+          map={texture}
+          color="#ffd080"
+          transparent
+          opacity={0.52}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
       <mesh>
-        <planeGeometry args={[4.75, 2.38]} />
+        <planeGeometry args={[5.45, 2.73]} />
         <meshBasicMaterial
           ref={matRef}
           map={texture}
@@ -386,7 +411,7 @@ function NeonHappyBirthdaySign({ mobile }) {
           toneMapped={false}
         />
       </mesh>
-      <pointLight position={[0, 0, 0.85]} color="#ffbe6b" intensity={8} distance={14} decay={1.6} />
+      <pointLight position={[0, 0, 0.85]} color="#ffbe6b" intensity={11} distance={16} decay={1.6} />
     </group>
   )
 }
@@ -427,6 +452,11 @@ function CustomBirthdayCake({ mobile, onCakeClick }) {
         const mat = node.material.clone()
         if (mat.name === 'Fondant_Ivory') {
           mat.roughness = Math.max(mat.roughness ?? 0.4, 0.55)
+        }
+        if (mobile) {
+          // Disable heavy clearcoat/sheen shader paths on phones while keeping exact fondant color & shine
+          if ('clearcoat' in mat) mat.clearcoat = 0
+          if ('sheen' in mat) mat.sheen = 0
         }
         node.material = mat
       }
@@ -711,16 +741,25 @@ function RisingRedBlackBalloons({ mobile, windUniforms, onBalloonKiss }) {
   }, [])
 
   const assets = useMemo(() => {
-    const bodyGeo = new THREE.SphereGeometry(1, 16, 12)
-    const bodyMat = new THREE.MeshPhysicalMaterial({
-      color: '#ffffff',
-      roughness: 0.18,
-      metalness: 0.15,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.12,
-      emissive: '#140507',
-      emissiveIntensity: 0.2,
-    })
+    const bodyGeo = new THREE.SphereGeometry(1, mobile ? 12 : 16, mobile ? 10 : 12)
+    // Skip expensive clearcoat shader pass on mobile while keeping glossy balloons on Desktop Ultra
+    const bodyMat = getGraphicsProfile(mobile).useClearcoat
+      ? new THREE.MeshPhysicalMaterial({
+        color: '#ffffff',
+        roughness: 0.18,
+        metalness: 0.15,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.12,
+        emissive: '#140507',
+        emissiveIntensity: 0.2,
+      })
+      : new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        roughness: 0.22,
+        metalness: 0.2,
+        emissive: '#1a060a',
+        emissiveIntensity: 0.24,
+      })
     const stringGeo = new THREE.CylinderGeometry(0.008, 0.008, 1.35, 4)
     const stringMat = new THREE.MeshBasicMaterial({ color: '#d7cfc4', transparent: true, opacity: 0.65 })
 
@@ -984,6 +1023,8 @@ function LuxuryGiftBox({ gift, mobile, onSelect }) {
           mat.emissiveIntensity = gift.emissiveIntensity ?? 0.22
         }
       }
+      if (mobile && 'sheen' in mat) mat.sheen = 0
+      if (mobile && 'clearcoat' in mat) mat.clearcoat = 0
       mat.needsUpdate = true
       node.material = mat
     })
@@ -1041,10 +1082,10 @@ function LuxuryGiftBox({ gift, mobile, onSelect }) {
       }}
     >
       <primitive object={obj} position={offset} scale={scale} />
-      {/* Subtle golden touch-hint ring flush on the grass beneath each luxury gift */}
-      <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Subtle golden touch-hint ring cleanly above grass to eliminate Z-fighting flicker */}
+      <mesh position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.42, 0.49, 28]} />
-        <meshBasicMaterial color={gift.id === 'gold' ? '#ffe599' : '#f7d89a'} transparent opacity={0.38} toneMapped={false} />
+        <meshBasicMaterial color={gift.id === 'gold' ? '#ffe599' : '#f7d89a'} transparent opacity={0.38} toneMapped={false} polygonOffset polygonOffsetFactor={-1} />
       </mesh>
     </group>
   )
@@ -1060,7 +1101,163 @@ function GiftBoxes({ mobile, onGiftSelect }) {
   )
 }
 
-export default function CelebrationArea({ mobile, welcomeStarted, windUniforms, onGiftSelect, onBalloonKiss, onCakeClick }) {
+function paintLoveLetterTexture(canvas) {
+  const ctx = canvas.getContext('2d')
+  const w = canvas.width
+  const h = canvas.height
+  ctx.clearRect(0, 0, w, h)
+
+  // Warm vintage cream envelope body
+  const bg = ctx.createLinearGradient(0, 0, 0, h)
+  bg.addColorStop(0, '#fffdf7')
+  bg.addColorStop(0.55, '#fbf0dc')
+  bg.addColorStop(1, '#efd8b5')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, w, h)
+
+  // Delicate double gold border
+  ctx.strokeStyle = '#c8953e'
+  ctx.lineWidth = 6
+  ctx.strokeRect(14, 14, w - 28, h - 28)
+  ctx.strokeStyle = 'rgba(200,149,62,0.45)'
+  ctx.lineWidth = 2
+  ctx.strokeRect(24, 24, w - 48, h - 48)
+
+  // Crisp subtle envelope fold lines
+  ctx.strokeStyle = 'rgba(176,128,72,0.28)'
+  ctx.lineWidth = 2.5
+  ctx.beginPath()
+  ctx.moveTo(14, 14)
+  ctx.lineTo(w / 2, h * 0.44)
+  ctx.lineTo(w - 14, 14)
+  ctx.stroke()
+
+  // Initial cover title printed on the letter
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#9c234b'
+  ctx.font = '700 46px "Quiska", "Emilys Candy", Georgia, serif'
+  ctx.fillText('Happiest Birthday', w / 2, h * 0.61)
+  ctx.fillStyle = '#b6315d'
+  ctx.font = '700 54px "Quiska", "Emilys Candy", Georgia, serif'
+  ctx.fillText('Ammuuuuuuu', w / 2, h * 0.78)
+  ctx.restore()
+}
+
+function LoveLetterStand({ mobile, onSelect }) {
+  const groupRef = useRef(null)
+  const hoveredRef = useRef(false)
+  const letterRef = useRef(null)
+
+  const assets = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 360
+    paintLoveLetterTexture(canvas)
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = mobile ? 2 : 4
+    tex.needsUpdate = true
+
+    const sealShape = new THREE.Shape()
+    sealShape.moveTo(0, -0.075)
+    sealShape.bezierCurveTo(-0.11, 0.01, -0.1, 0.095, 0, 0.04)
+    sealShape.bezierCurveTo(0.1, 0.095, 0.11, 0.01, 0, -0.075)
+    const sealGeo = new THREE.ExtrudeGeometry(sealShape, { depth: 0.018, bevelEnabled: false })
+    return { canvas, tex, sealGeo }
+  }, [mobile])
+
+  useEffect(() => {
+    let alive = true
+    document.fonts?.ready?.then(() => {
+      if (!alive) return
+      paintLoveLetterTexture(assets.canvas)
+      assets.tex.needsUpdate = true
+    })
+    return () => {
+      alive = false
+      assets.tex.dispose()
+      assets.sealGeo.dispose()
+    }
+  }, [assets])
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    if (letterRef.current) {
+      letterRef.current.position.y = 0.88 + Math.sin(t * 2.2) * 0.028
+      letterRef.current.rotation.z = Math.sin(t * 1.4) * 0.025
+    }
+    if (groupRef.current) {
+      const targetScale = hoveredRef.current ? 1.08 : 1.0
+      groupRef.current.scale.setScalar(THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.14))
+    }
+  })
+
+  const handleClick = (e) => {
+    e.stopPropagation()
+    onSelect?.()
+  }
+
+  return (
+    <group
+      ref={groupRef}
+      position={[3.55, -0.12, -72.85]}
+      rotation={[0, -0.32, 0]}
+      name="celebration-love-letter"
+      onClick={handleClick}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        hoveredRef.current = true
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        hoveredRef.current = false
+        document.body.style.cursor = ''
+      }}
+    >
+      {/* Slender brushed-gold stand base + column */}
+      <mesh position={[0, 0.04, 0]}>
+        <cylinderGeometry args={[0.24, 0.28, 0.08, 20]} />
+        <meshStandardMaterial color="#d8ae52" metalness={0.82} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, 0.42, 0]}>
+        <cylinderGeometry args={[0.032, 0.048, 0.72, 12]} />
+        <meshStandardMaterial color="#e0b95f" metalness={0.85} roughness={0.24} />
+      </mesh>
+
+      {/* Tilted vintage ivory love letter envelope displaying "Happiest Birthday Ammuuuuuuu" */}
+      <group ref={letterRef} position={[0, 0.88, 0]} rotation={[-0.42, 0, 0]}>
+        <mesh castShadow={!mobile}>
+          <boxGeometry args={[0.88, 0.62, 0.035]} />
+          <meshStandardMaterial color="#f6e7cf" roughness={0.58} />
+        </mesh>
+        <mesh position={[0, 0, 0.02]}>
+          <planeGeometry args={[0.84, 0.58]} />
+          <meshBasicMaterial map={assets.tex} polygonOffset polygonOffsetFactor={-1} />
+        </mesh>
+        {/* Crimson wax heart seal centered on the envelope flap */}
+        <mesh geometry={assets.sealGeo} position={[0, 0.055, 0.024]}>
+          <meshStandardMaterial
+            color="#c91f48"
+            roughness={0.26}
+            metalness={0.18}
+            emissive="#ff4778"
+            emissiveIntensity={0.35}
+          />
+        </mesh>
+      </group>
+
+      {/* Subtle golden touch-hint ring cleanly above the grass */}
+      <mesh position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.36, 0.43, 28]} />
+        <meshBasicMaterial color="#ffe29a" transparent opacity={0.44} toneMapped={false} polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
+    </group>
+  )
+}
+
+export default function CelebrationArea({ mobile, welcomeStarted, windUniforms, onGiftSelect, onBalloonKiss, onCakeClick, onLetterClick }) {
   return (
     <group>
       <FloralArch mobile={mobile} windUniforms={windUniforms} />
@@ -1069,11 +1266,12 @@ export default function CelebrationArea({ mobile, welcomeStarted, windUniforms, 
       <OverheadFairyCanopy mobile={mobile} />
       <RisingRedBlackBalloons mobile={mobile} windUniforms={windUniforms} onBalloonKiss={onBalloonKiss} />
       <GiftBoxes mobile={mobile} onGiftSelect={onGiftSelect} />
+      <LoveLetterStand mobile={mobile} onSelect={onLetterClick} />
       <OutdoorBillboard mobile={mobile} welcomeStarted={welcomeStarted} />
       <SkyshotFireworks mobile={mobile} welcomeStarted={welcomeStarted} />
-      <mesh position={[0, -0.12, -77]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[0, -0.12, -77]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow={!mobile}>
         <planeGeometry args={[22, 20]} />
-        <meshStandardMaterial color="#27422a" roughness={0.96} />
+        <meshStandardMaterial color="#27422a" roughness={0.96} polygonOffset polygonOffsetFactor={-1} />
       </mesh>
       {welcomeStarted && (
         <Sparkles

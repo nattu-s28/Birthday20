@@ -16,7 +16,7 @@ function createHeartShape(scale = 1) {
   return s
 }
 
-export function GoldenKeyMesh({ scale = 1, glow = true }) {
+export function GoldenKeyMesh({ scale = 1, glow = true, mobile = false }) {
   const assets = useMemo(() => {
     const shape = createHeartShape(1.45)
     const hole = new THREE.Path()
@@ -28,16 +28,24 @@ export function GoldenKeyMesh({ scale = 1, glow = true }) {
     const tipGeo = new THREE.SphereGeometry(0.048, 12, 10)
     const tooth1Geo = new THREE.BoxGeometry(0.16, 0.075, 0.05)
     const tooth2Geo = new THREE.BoxGeometry(0.24, 0.065, 0.05)
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: '#f5c957',
-      metalness: 0.92,
-      roughness: 0.18,
-      clearcoat: 0.75,
-      emissive: '#ffbe3b',
-      emissiveIntensity: glow ? 0.52 : 0.2,
-    })
+    const mat = mobile
+      ? new THREE.MeshStandardMaterial({
+        color: '#f5c957',
+        metalness: 0.88,
+        roughness: 0.2,
+        emissive: '#ffbe3b',
+        emissiveIntensity: glow ? 0.56 : 0.22,
+      })
+      : new THREE.MeshPhysicalMaterial({
+        color: '#f5c957',
+        metalness: 0.92,
+        roughness: 0.18,
+        clearcoat: 0.75,
+        emissive: '#ffbe3b',
+        emissiveIntensity: glow ? 0.52 : 0.2,
+      })
     return { bowGeo, collarGeo, shaftGeo, tipGeo, tooth1Geo, tooth2Geo, mat }
-  }, [glow])
+  }, [glow, mobile])
 
   useEffect(() => () => {
     assets.bowGeo.dispose()
@@ -84,7 +92,7 @@ function RomanticEnvelopePrize({ openProgress, assets }) {
   )
 }
 
-function GoldenKeyPrize({ openProgress }) {
+function GoldenKeyPrize({ openProgress, mobile }) {
   const ref = useRef(null)
   useFrame(({ clock }) => {
     if (!ref.current) return
@@ -99,12 +107,12 @@ function GoldenKeyPrize({ openProgress }) {
   })
   return (
     <group ref={ref} visible={false}>
-      <GoldenKeyMesh scale={1} glow />
+      <GoldenKeyMesh scale={1} glow mobile={mobile} />
     </group>
   )
 }
 
-function IdenticalGiftBox({ position, phaseOffset, isOpened, isKeyBox, canPick, onPick, assets }) {
+function IdenticalGiftBox({ position, phaseOffset, isOpened, isKeyBox, canPick, onPick, assets, mobile }) {
   const groupRef = useRef(null)
   const lidRef = useRef(null)
   const ribbonRef = useRef(null)
@@ -173,7 +181,7 @@ function IdenticalGiftBox({ position, phaseOffset, isOpened, isKeyBox, canPick, 
 
         {/* Always-mounted lightweight prizes toggled via openProgress (no shader recompile!) */}
         {isKeyBox ? (
-          <GoldenKeyPrize openProgress={openProgress} />
+          <GoldenKeyPrize openProgress={openProgress} mobile={mobile} />
         ) : (
           <RomanticEnvelopePrize openProgress={openProgress} assets={assets} />
         )}
@@ -268,35 +276,59 @@ export default function MysteryGameScene({
     const envFlapGeo = new THREE.ConeGeometry(0.44, 0.26, 3)
     const envHeartGeo = new THREE.ExtrudeGeometry(createHeartShape(0.42), { depth: 0.02, bevelEnabled: false })
 
-    const boxMat = new THREE.MeshPhysicalMaterial({
-      color: '#f5a9c0',
-      metalness: 0.14,
-      roughness: 0.34,
-      clearcoat: 0.55,
-      emissive: '#f49bb7',
-      emissiveIntensity: 0.18,
-    })
-    const keyBoxMat = new THREE.MeshPhysicalMaterial({
-      color: '#f5a9c0',
-      metalness: 0.14,
-      roughness: 0.34,
-      clearcoat: 0.55,
-      emissive: '#ffca52',
-      emissiveIntensity: 0.45,
-    })
-    const ribbonMat = new THREE.MeshPhysicalMaterial({
-      color: '#e8bf5c',
-      metalness: 0.74,
-      roughness: 0.23,
-      clearcoat: 0.6,
-    })
+    const boxMat = mobile
+      ? new THREE.MeshStandardMaterial({
+        color: '#f5a9c0',
+        metalness: 0.18,
+        roughness: 0.3,
+        emissive: '#f49bb7',
+        emissiveIntensity: 0.2,
+      })
+      : new THREE.MeshPhysicalMaterial({
+        color: '#f5a9c0',
+        metalness: 0.14,
+        roughness: 0.34,
+        clearcoat: 0.55,
+        emissive: '#f49bb7',
+        emissiveIntensity: 0.18,
+      })
+    const keyBoxMat = mobile
+      ? new THREE.MeshStandardMaterial({
+        color: '#f5a9c0',
+        metalness: 0.18,
+        roughness: 0.3,
+        emissive: '#ffca52',
+        emissiveIntensity: 0.48,
+      })
+      : new THREE.MeshPhysicalMaterial({
+        color: '#f5a9c0',
+        metalness: 0.14,
+        roughness: 0.34,
+        clearcoat: 0.55,
+        emissive: '#ffca52',
+        emissiveIntensity: 0.45,
+      })
+    const ribbonMat = mobile
+      ? new THREE.MeshStandardMaterial({
+        color: '#e8bf5c',
+        metalness: 0.78,
+        roughness: 0.24,
+      })
+      : new THREE.MeshPhysicalMaterial({
+        color: '#e8bf5c',
+        metalness: 0.74,
+        roughness: 0.23,
+        clearcoat: 0.6,
+      })
     const ringKeyMat = new THREE.MeshBasicMaterial({ color: '#ffe070', transparent: true, opacity: 0.82, toneMapped: false })
     const ringOpenedMat = new THREE.MeshBasicMaterial({ color: '#ffabc7', transparent: true, opacity: 0.82, toneMapped: false })
     const ringReadyMat = new THREE.MeshBasicMaterial({ color: '#ffabc7', transparent: true, opacity: 0.45, toneMapped: false })
     const ringIdleMat = new THREE.MeshBasicMaterial({ color: '#ffabc7', transparent: true, opacity: 0.22, toneMapped: false })
     const envBodyMat = new THREE.MeshStandardMaterial({ color: '#fff3dc', roughness: 0.6, emissive: '#4d2b35', emissiveIntensity: 0.22 })
     const envFlapMat = new THREE.MeshStandardMaterial({ color: '#f5e3c6', roughness: 0.62 })
-    const envHeartMat = new THREE.MeshPhysicalMaterial({ color: '#e04672', roughness: 0.24, metalness: 0.18, clearcoat: 0.75, emissive: '#ff6b96', emissiveIntensity: 0.5 })
+    const envHeartMat = mobile
+      ? new THREE.MeshStandardMaterial({ color: '#e04672', roughness: 0.24, metalness: 0.22, emissive: '#ff6b96', emissiveIntensity: 0.52 })
+      : new THREE.MeshPhysicalMaterial({ color: '#e04672', roughness: 0.24, metalness: 0.18, clearcoat: 0.75, emissive: '#ff6b96', emissiveIntensity: 0.5 })
 
     return {
       bodyGeo, ribXGeo, ribZGeo, lidGeo, lidRibXGeo, lidRibZGeo, bowLoopGeo, bowKnotGeo, ringGeo,
@@ -304,7 +336,7 @@ export default function MysteryGameScene({
       boxMat, keyBoxMat, ribbonMat, ringKeyMat, ringOpenedMat, ringReadyMat, ringIdleMat,
       envBodyMat, envFlapMat, envHeartMat,
     }
-  }, [])
+  }, [mobile])
 
   useEffect(() => () => {
     Object.values(assets).forEach((res) => res?.dispose?.())
@@ -376,6 +408,7 @@ export default function MysteryGameScene({
           canPick={canPick}
           onPick={() => onPickBox?.(i)}
           assets={assets}
+          mobile={mobile}
         />
       ))}
     </group>

@@ -4,8 +4,9 @@ import * as THREE from 'three'
 import Scatter from './Scatter'
 import TulipArrangement from './TulipArrangement'
 import { DIM } from '../lib/utils'
+import { getGraphicsProfile, getSafeAnisotropy } from '../lib/graphicsProfile'
 
-const WALL_POSTER_URL = '/images/entrance-wall-poster.jpg'
+const WALL_POSTER_URL = '/images/entrance-wall-poster.webp'
 const WALL_PARCHMENT = '#eadcc3'
 const WALL_BURGUNDY = '#4a0f20'
 
@@ -50,14 +51,15 @@ function createArchedDoorLeafShape(halfW, springY, ry, side) {
   return s
 }
 
-function EntranceDoubleDoors({ unlocked = false, unlocking = false }) {
+function EntranceDoubleDoors({ unlocked = false, unlocking = false, mobile = false }) {
   const { H } = DIM
   const halfW = ARCH_DOOR_HALF_W
   const lockY = H * 0.44 // Matches DoorKeyUnlockSequence target cleanly
   const leftPivot = useRef(null)
   const rightPivot = useRef(null)
+  const doorsGroupRef = useRef(null)
   const lockMatRef = useRef(null)
-  const openAngle = useRef(unlocked ? 1.52 : 0)
+  const openAngle = useRef(unlocked ? 1.62 : 0)
 
   const assets = useMemo(() => {
     const heartGeo = new THREE.ExtrudeGeometry(createEntranceHeartShape(), {
@@ -142,9 +144,12 @@ function EntranceDoubleDoors({ unlocked = false, unlocking = false }) {
   }, [assets])
 
   useFrame(({ clock }, delta) => {
-    const target = unlocked ? 1.52 : 0
-    openAngle.current = THREE.MathUtils.damp(openAngle.current, target, 1.9, Math.min(delta, 0.05))
-    // Swing both arched doors cleanly outward behind the tulip arch columns (no clipping inside wall!)
+    const target = unlocked ? 1.62 : 0
+    openAngle.current = THREE.MathUtils.damp(openAngle.current, target, 2.2, Math.min(delta, 0.05))
+    // Hide the wide door leaves cleanly once fully open so they never block the mural or arch!
+    if (doorsGroupRef.current) {
+      doorsGroupRef.current.visible = !(unlocked && openAngle.current > 1.38)
+    }
     if (leftPivot.current) leftPivot.current.rotation.y = -openAngle.current
     if (rightPivot.current) rightPivot.current.rotation.y = openAngle.current
     if (lockMatRef.current) {
@@ -201,7 +206,7 @@ function EntranceDoubleDoors({ unlocked = false, unlocking = false }) {
   }
 
   return (
-    <group position={[0, 0, ARCH_DOOR_Z]} name="entrance-double-doors">
+    <group ref={doorsGroupRef} position={[0, 0, ARCH_DOOR_Z]} name="entrance-double-doors">
       <group ref={leftPivot} position={[-halfW, 0, 0]}>
         {renderPanelDetails('left')}
       </group>
@@ -217,15 +222,26 @@ function EntranceDoubleDoors({ unlocked = false, unlocking = false }) {
             <meshStandardMaterial color="#ecc568" metalness={0.92} roughness={0.2} />
           </mesh>
           <mesh geometry={assets.heartGeo}>
-            <meshPhysicalMaterial
-              ref={lockMatRef}
-              color="#f5c656"
-              metalness={0.92}
-              roughness={0.18}
-              clearcoat={0.85}
-              emissive="#ffbb38"
-              emissiveIntensity={0.42}
-            />
+            {mobile ? (
+              <meshStandardMaterial
+                ref={lockMatRef}
+                color="#f5c656"
+                metalness={0.9}
+                roughness={0.2}
+                emissive="#ffbb38"
+                emissiveIntensity={0.44}
+              />
+            ) : (
+              <meshPhysicalMaterial
+                ref={lockMatRef}
+                color="#f5c656"
+                metalness={0.92}
+                roughness={0.18}
+                clearcoat={0.85}
+                emissive="#ffbb38"
+                emissiveIntensity={0.42}
+              />
+            )}
           </mesh>
           <mesh position={[0, -0.02, 0.105]}>
             <circleGeometry args={[0.042, 12]} />
@@ -257,7 +273,7 @@ function ArchTube() {
   )
 }
 
-function FloralFabric({ side }) {
+function FloralFabric({ side, mobile = false }) {
   const geometry = useMemo(() => {
     const widthSegments = 16
     const heightSegments = 28
@@ -290,8 +306,12 @@ function FloralFabric({ side }) {
     return g
   }, [side])
   return (
-    <mesh geometry={geometry} castShadow receiveShadow>
-      <meshPhysicalMaterial color="#fffaf1" roughness={0.82} sheen={0.42} sheenColor="#fff4d8" side={THREE.DoubleSide} />
+    <mesh geometry={geometry} castShadow={!mobile} receiveShadow={!mobile}>
+      {mobile ? (
+        <meshStandardMaterial color="#fffaf1" roughness={0.8} side={THREE.DoubleSide} />
+      ) : (
+        <meshPhysicalMaterial color="#fffaf1" roughness={0.82} sheen={0.42} sheenColor="#fff4d8" side={THREE.DoubleSide} />
+      )}
     </mesh>
   )
 }
@@ -346,7 +366,7 @@ function EntranceWallPosters({ mobile }) {
         tex.dispose()
         return
       }
-      const aniso = Math.min(mobile ? 2 : 8, gl.capabilities.getMaxAnisotropy())
+      const aniso = getSafeAnisotropy(gl, getGraphicsProfile(mobile).textAnisotropy)
       const setup = (t, repeatX, repeatY, offsetX, offsetY) => {
         t.colorSpace = THREE.SRGBColorSpace
         t.anisotropy = aniso
@@ -408,7 +428,7 @@ function EntranceWallPosters({ mobile }) {
         <planeGeometry args={[10, 9]} />
         <meshStandardMaterial map={textures.right} emissiveMap={textures.right} {...matProps} />
       </mesh>
-      {/* Center header full-bleed surface behind arch: x ∈ [-2.5, 2.5], y ∈ [4.2, 9] */}
+      {/* Center header full-bleed poster surface above doorway: x ∈ [-2.5, 2.5], y ∈ [4.2, 9] */}
       <mesh position={[0, H + 2.4, 0.604]} receiveShadow>
         <planeGeometry args={[W, 9 - H]} />
         <meshStandardMaterial map={textures.header} emissiveMap={textures.header} {...matProps} />
@@ -645,13 +665,13 @@ function BuildingSerialLights({ mobile }) {
       const [r, g, bl] = palette[b.baseIdx]
       let brightness
       if (b.group === 0) {
-        brightness = 1.05 + 0.95 * (0.5 + 0.5 * Math.sin(t * 4.6 - b.phase))
+        brightness = 1.05 + 0.32 * (0.5 + 0.5 * Math.sin(t * 2.8 - b.phase))
       } else if (b.group === 1) {
-        brightness = 0.95 + 1.05 * (0.5 + 0.5 * Math.sin(t * 5.2 - b.phase))
+        brightness = 1.02 + 0.34 * (0.5 + 0.5 * Math.sin(t * 3.1 - b.phase))
       } else {
-        const chase = 0.5 + 0.5 * Math.sin(t * 3.8 + b.y * 1.15 - b.phase)
-        const sparkle = 0.5 + 0.5 * Math.sin(t * 7.4 + b.phase * 3.1)
-        brightness = 0.85 + chase * 0.82 + sparkle * 0.38
+        const chase = 0.5 + 0.5 * Math.sin(t * 2.4 + b.y * 1.15 - b.phase)
+        const sparkle = 0.5 + 0.5 * Math.sin(t * 4.2 + b.phase * 3.1)
+        brightness = 0.98 + chase * 0.28 + sparkle * 0.14
       }
       colorTmp.setRGB(r * brightness, g * brightness, bl * brightness)
       bulbMesh.setColorAt(i, colorTmp)
@@ -826,20 +846,31 @@ function paintRooftopLedCanvas(canvas) {
 
   const cx = w * 0.5
   const textY = h * 0.72
-  const fontSize = Math.round(h * 0.56)
-
-  ctx.save()
-  ctx.textBaseline = 'middle'
-  ctx.font = `${fontSize}px "Great Vibes", "Segoe Script", cursive`
-
   const wText = 'Welcome'
   const bText = 'Birthday'
   const gText = 'Girl'
-  const gap = 42 * s
-  const wW = ctx.measureText(wText).width
-  const bW = ctx.measureText(bText).width
-  const gW = ctx.measureText(gText).width
-  const totalW = wW + bW + gW + gap * 2
+  const maxTextW = w * 0.72 // leaves generous margin for butterflies, swooshes & bouquets
+
+  ctx.save()
+  ctx.textBaseline = 'middle'
+  let fontSize = Math.round(h * 0.5)
+  let gap = 36 * s
+  ctx.font = `${fontSize}px "Quiska", "Emilys Candy", Georgia, serif`
+
+  let wW = ctx.measureText(wText).width
+  let bW = ctx.measureText(bText).width
+  let gW = ctx.measureText(gText).width
+  let totalW = wW + bW + gW + gap * 2
+  if (totalW > maxTextW) {
+    const fit = maxTextW / totalW
+    fontSize = Math.max(24, Math.floor(fontSize * fit))
+    gap *= fit
+    ctx.font = `${fontSize}px "Quiska", "Emilys Candy", Georgia, serif`
+    wW = ctx.measureText(wText).width
+    bW = ctx.measureText(bText).width
+    gW = ctx.measureText(gText).width
+    totalW = wW + bW + gW + gap * 2
+  }
   const startX = cx - totalW / 2
 
   const drawNeonWord = (txt, x, outerCol, coreCol) => {
@@ -893,7 +924,7 @@ function RooftopCornerDecor({ mobile }) {
     }
 
     for (const side of [-1, 1]) {
-      const baseX = side * 11.45
+      const baseX = side * 12.05
       for (let i = 0; i < leafCountPerSide; i++) {
         const spread = r()
         const cascade = r() < 0.36 ? -r() * 1.45 : r() * 0.55
@@ -1014,9 +1045,9 @@ function RooftopCornerDecor({ mobile }) {
       <primitive object={assets.leafMesh} />
       <primitive object={assets.bloomMesh} />
       <primitive object={assets.spotMesh} />
-      {/* Warm hanging corner lanterns beneath both tulip bouquets */}
-      {[-11.35, 11.35].map((x) => (
-        <group key={x} position={[x, 8.38, 0.95]}>
+      {/* Warm hanging corner lanterns positioned cleanly beneath both tulip bouquets */}
+      {[-12.0, 12.0].map((x) => (
+        <group key={x} position={[x, 7.68, 0.98]}>
           <mesh geometry={assets.lanternCapGeo} material={assets.lanternFrameMat} position={[0, 0.32, 0]} rotation={[0, Math.PI / 4, 0]} />
           <mesh geometry={assets.lanternBodyGeo} material={assets.lanternGlassMat} />
           <mesh geometry={assets.lanternCapGeo} material={assets.lanternFrameMat} position={[0, -0.28, 0]} rotation={[Math.PI, Math.PI / 4, 0]} scale={[0.85, 0.45, 0.85]} />
@@ -1038,15 +1069,16 @@ function RooftopLedSign({ mobile }) {
 
   const assets = useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = mobile ? 1024 : 2048
-    canvas.height = mobile ? 200 : 400
+    canvas.width = 2048
+    canvas.height = 400
     paintRooftopLedCanvas(canvas)
 
     const texture = new THREE.CanvasTexture(canvas)
     texture.colorSpace = THREE.SRGBColorSpace
-    texture.minFilter = THREE.LinearFilter
+    texture.minFilter = THREE.LinearMipmapLinearFilter
     texture.magFilter = THREE.LinearFilter
-    texture.generateMipmaps = false
+    texture.generateMipmaps = true
+    texture.anisotropy = 4
     texture.needsUpdate = true
 
     const mat = new THREE.ShaderMaterial({
@@ -1078,7 +1110,7 @@ function RooftopLedSign({ mobile }) {
       paintRooftopLedCanvas(assets.canvas)
       assets.texture.needsUpdate = true
     }
-    document.fonts?.load?.('400 96px "Great Vibes"').then(repaint).catch(() => {})
+    document.fonts?.load?.('400 96px "Emilys Candy"').then(repaint).catch(() => {})
     document.fonts?.ready?.then(repaint)
     return () => {
       alive = false
@@ -1153,9 +1185,9 @@ export default function Entrance({ mobile, doorUnlocked = false, doorUnlocking =
         </group>
       ))}
       <ArchTube />
-      <FloralFabric side={-1} />
-      <FloralFabric side={1} />
-      <EntranceDoubleDoors unlocked={doorUnlocked} unlocking={doorUnlocking} />
+      <FloralFabric side={-1} mobile={mobile} />
+      <FloralFabric side={1} mobile={mobile} />
+      <EntranceDoubleDoors unlocked={doorUnlocked} unlocking={doorUnlocking} mobile={mobile} />
       <TulipArrangement mobile={mobile} />
       <EntranceAccentLights mobile={mobile} />
       {/* Ground and stone path */}

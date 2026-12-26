@@ -167,7 +167,7 @@ function createMeadowPlacements(mobile) {
 function createHeroPlacements(mobile) {
   const random = rng(2846)
   const placements = []
-  const step = mobile ? 1.5 : 0.75
+  const step = mobile ? 2.0 : 0.75
   const { pathHalfWidth } = WORLD_EXCLUSIONS
 
   // High-detail Blender GLB tulips right along the walking path edge (never on bridge)

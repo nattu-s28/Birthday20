@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { getGraphicsProfile, getSafeAnisotropy } from '../../lib/graphicsProfile'
 import { PHOTO_SURFACE_OFFSET } from './MemoryGalleryConfig'
 
-function fitTexture(texture, fit, width, height) {
+function fitTexture(texture, fit, width, height, anisotropy) {
   const fitted = texture.clone()
   fitted.colorSpace = THREE.SRGBColorSpace
   fitted.wrapS = THREE.ClampToEdgeWrapping
   fitted.wrapT = THREE.ClampToEdgeWrapping
+  // Crisp mipmapped filtering so gallery photos stay razor-sharp even at oblique angles on mobile
+  fitted.generateMipmaps = true
+  fitted.minFilter = THREE.LinearMipmapLinearFilter
+  fitted.magFilter = THREE.LinearFilter
+  fitted.anisotropy = anisotropy
 
   const imageAspect = fitted.image.width / fitted.image.height
   const surfaceAspect = width / height
@@ -29,10 +36,12 @@ export default function MemoryPhotoSurface({
   image,
   fit = 'cover',
   geometry,
+  mobile = false,
   onClick,
   onPointerOver,
   onPointerOut,
 }) {
+  const gl = useThree((state) => state.gl)
   const [loadedTexture, setLoadedTexture] = useState(null)
 
   useEffect(() => {
@@ -58,9 +67,10 @@ export default function MemoryPhotoSurface({
     }
   }, [image])
 
+  const anisotropy = getSafeAnisotropy(gl, getGraphicsProfile(mobile).photoAnisotropy)
   const texture = useMemo(
-    () => loadedTexture ? fitTexture(loadedTexture, fit, 1.24, 1.24) : null,
-    [loadedTexture, fit],
+    () => loadedTexture ? fitTexture(loadedTexture, fit, 1.24, 1.24, anisotropy) : null,
+    [loadedTexture, fit, anisotropy],
   )
   const material = useMemo(
     () => texture

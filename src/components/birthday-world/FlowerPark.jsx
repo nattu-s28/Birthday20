@@ -92,8 +92,8 @@ function GardenPath() {
         <planeGeometry args={[3.6, 24]} />
         <meshStandardMaterial color="#c4a982" roughness={1} />
       </mesh>
-      <mesh position={[0, -0.13, -63.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[3.1, 65]} />
+      <mesh position={[0, -0.135, -49]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[3.1, 36]} />
         <meshStandardMaterial color="#d3bd9f" roughness={1} />
       </mesh>
     </group>
