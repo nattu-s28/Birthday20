@@ -13,7 +13,6 @@ import BalloonKissOverlay from './components/birthday-world/BalloonKissOverlay'
 import FlowMoveButton from './components/FlowMoveButton'
 
 const Scene = lazy(() => import('./components/Scene'))
-const IntroScratchOverlay = lazy(() => import('./components/IntroScratchOverlay'))
 const PasswordLockOverlay = lazy(() => import('./components/PasswordLockOverlay'))
 const VerificationOverlay = lazy(() => import('./components/VerificationOverlay'))
 const PuzzleStageOverlay = lazy(() => import('./components/PuzzleStageOverlay'))
@@ -107,8 +106,8 @@ import { CELEBRATION_TRIGGER } from './components/birthday-world/worldConfig'
 export default function App() {
   const [webgl] = useState(hasWebGL)
   const [mobile, setMobile] = useState(isMobile())
-  // 'intro-scratch' (3-2-1 + scratch + zoom) -> 'countdown' -> 'lock' -> 'verify' -> 'puzzle' -> 'entered'
-  const [gateStage, setGateStage] = useState(() => (Date.now() >= BIRTHDAY_TARGET_MS ? 'lock' : 'intro-scratch'))
+  // Start directly on countdown timer (shows 00:00:00:00 -> 20 finale -> lock if past midnight)
+  const [gateStage, setGateStage] = useState('countdown')
   // Global Move Mode toggle (controlled from the 8-digit lock screen; off by default)
   const [flowMode, setFlowMode] = useState(() => {
     try {
@@ -370,11 +369,6 @@ export default function App() {
   const handleDoorUnlockComplete = useCallback(() => {
     setDoorUnlocked(true)
     setGamePhase('unlocked')
-  }, [])
-
-  const handleIntroScratchComplete = useCallback(() => {
-    unlockAudio().catch(() => {})
-    setGateStage('countdown')
   }, [])
 
   const handleCountdownComplete = useCallback(() => {
@@ -641,11 +635,6 @@ export default function App() {
     <main>
       <section className="relative h-[100svh] min-h-[320px] w-full overflow-hidden bg-cocoa">
         <AnimatePresence mode="wait">
-          {gateStage === 'intro-scratch' && (
-            <Suspense key="gate-intro-scratch" fallback={<div className="fixed inset-0 z-50 bg-black" />}>
-              <IntroScratchOverlay onComplete={handleIntroScratchComplete} />
-            </Suspense>
-          )}
           {gateStage === 'countdown' && (
             <CountdownOverlay
               key="gate-countdown"

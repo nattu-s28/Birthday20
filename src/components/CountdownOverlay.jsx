@@ -74,11 +74,14 @@ export default function CountdownOverlay({ targetMs = BIRTHDAY_TARGET_MS, onComp
   const [stage, setStage] = useState('counting')
   const completedRef = useRef(false)
   const finaleTimerRef = useRef(0)
+  const zeroHoldTimerRef = useRef(0)
+  const startedAtZeroRef = useRef(time.remaining <= 0)
 
   const finishToWebsite = useCallback(() => {
     if (completedRef.current) return
     completedRef.current = true
     window.clearTimeout(finaleTimerRef.current)
+    window.clearTimeout(zeroHoldTimerRef.current)
     onComplete?.()
   }, [onComplete])
 
@@ -86,6 +89,7 @@ export default function CountdownOverlay({ targetMs = BIRTHDAY_TARGET_MS, onComp
     setStage((prev) => {
       if (prev === 'finale') return prev
       window.clearTimeout(finaleTimerRef.current)
+      window.clearTimeout(zeroHoldTimerRef.current)
       finaleTimerRef.current = window.setTimeout(finishToWebsite, FINALE_HOLD_MS)
       return 'finale'
     })
@@ -93,6 +97,12 @@ export default function CountdownOverlay({ targetMs = BIRTHDAY_TARGET_MS, onComp
 
   useEffect(() => {
     if (stage !== 'counting') return undefined
+    // If real time has already passed 28/12/2026 12:00 AM, show the 00:00:00:00 timer cleanly before the 20 finale
+    if (startedAtZeroRef.current) {
+      zeroHoldTimerRef.current = window.setTimeout(startFinaleReveal, 1800)
+      return () => window.clearTimeout(zeroHoldTimerRef.current)
+    }
+
     const tick = () => {
       const next = getTimeLeft(targetMs)
       setTime((prev) => (
@@ -115,6 +125,7 @@ export default function CountdownOverlay({ targetMs = BIRTHDAY_TARGET_MS, onComp
 
   useEffect(() => () => {
     window.clearTimeout(finaleTimerRef.current)
+    window.clearTimeout(zeroHoldTimerRef.current)
   }, [])
 
   const isFinale = stage === 'finale'

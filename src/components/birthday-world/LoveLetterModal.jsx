@@ -57,7 +57,7 @@ export default function LoveLetterModal({ open, onClose }) {
             animate={{ opacity: 1, scaleY: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 12 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 flex max-h-[88svh] w-[min(92vw,520px)] flex-col items-center overflow-y-auto rounded-2xl border-2 border-[#d9aa52] px-6 py-8 text-center text-[#3c1b28] shadow-[0_28px_90px_rgba(0,0,0,0.68)] will-change-transform sm:px-9 sm:py-10"
+            className="relative z-10 flex max-h-[88svh] w-[min(94vw,600px)] flex-col items-center overflow-y-auto rounded-2xl border-2 border-[#d9aa52] px-6 py-8 text-center text-[#3c1b28] shadow-[0_28px_90px_rgba(0,0,0,0.68)] will-change-transform sm:px-9 sm:py-10"
             style={{
               background: 'radial-gradient(ellipse at 50% 25%, #fffdf8 0%, #fff2df 56%, #f3dbbd 100%)',
               boxShadow: '0 28px 90px rgba(0,0,0,0.68), inset 0 0 34px rgba(186,128,68,0.18)',
@@ -150,20 +150,36 @@ export default function LoveLetterModal({ open, onClose }) {
               </form>
             ) : (
               <div
-                className="space-y-3 text-left text-sm leading-relaxed text-[#46251d] sm:text-base"
+                className="w-full space-y-4 text-left text-sm leading-relaxed text-[#46251d] sm:text-[15px]"
                 style={{ fontFamily: '"Courier Prime", "Courier New", monospace' }}
               >
-                <p>My Dearest Thangameee,</p>
+                <p>Wish you Many Most Happiest Birthdayy Thangameeee❤️</p>
                 <p>
-                  Every single smile of yours turns ordinary days into the softest memories I want to hold forever. Thank you for being my safe place, my laughter, and my favorite part of every tomorrow.
+                  Un Pakkathula Onum Thriyatha Maari Okanthurukenee Nanthan Edha Eluthiruken Diii Enaku Paper Pena la Eluthanum nu Aasaithan Ana Unnala Adha Vituku Eduthutu Poga Mudiyatheee..Adhan Endha E-Letter. Amuuuuuuu Nan Epo Un Pakkathula Iruken Romba Nimathiyaaaa Iruken Eptiyeeee Enna Irukiii Pidichuteee Padi Mahhh
                 </p>
                 <p>
-                  On your 20th birthday, I just want to promise you one thing — no matter how many years pass, I will keep choosing you, cherishing you, and loving you deeper than the day before.
+                  Namma Life la Evolo Kastam Vanthuruchu nu Namaku Thrium Ini Vara Porathu Namaku Thriyathu Ellathaum Edheee Maari Kadanthu Varuvom Mahh....Unnala Adhu Seiya Mudiyala Edhu Mudiyalanu Feel Pannatha Diii.Ellamee Mudium Unnala Oru Nall. Paaru Nee Epo Evolo Risk Eduthu En Pakkathula Irukaa Thangameeeeee Endha Maari Life Long Irukanum Diii.....Unnoda Oru Oru Porantha Nallaium Edhee Maari Happiyaaa Nimathiyaa Kondadanum Diii Thangameeeeee.....Epo Un Pakkathula Iruka Maari Epoumee Irukanum Diii.
                 </p>
-                <p className="pt-2 text-right font-bold text-[#9c284e]">
-                  Forever yours,
-                  <br />
-                  Always with you ❤️
+                <p>
+                  Nan Kovathula Enanamooo Pesiren....Ila ila Valila Enanamoo Pesiren Ennala Adhuku kovam nu Per Kuduthuren Ennala Edaum Control Panna Mudiyala Dii Adhunallla Edhu Vara Kudutha Valikum Inimel Kuduka Pora Valikum Ennaya Mannichuru Diii...
+                </p>
+                <p>
+                  Romba Nimathiya Iruken Mah Epooo Aptiyaa Enna Paaru dii En Mogathula Evolo Happiness Irukunu Adhuku Kaaranam Nee Mattum than dii Ammmmmuuuu
+                </p>
+                <p>
+                  Vituku Thriyama Inaiku Veliya Vanthurukom Ana Nalaikee Elaarukum Thiruraa Maari Povom Mahh. Un Bayatha Thookii Oorama Vachurudii Thangamee Epo En Pakkathula Safe a Feel Panriyaa Ilaa Nan Unna Safe a Pathupen dii Endha Feel a Epoumee Marakatha Dii Namma Bayamee Ilama Epoumee Meet Pannalam Diii Ammmmuuuuuu..Sirichutu Sandhosama Irudiii.
+                </p>
+                <p>
+                  Epo En Tholla Sanchukoo Mahh...Mahh Endha Maari Vall Nall Muluka Unna Thanganum Mahh. Enaikummee Nan Unaku Evolo Baaramaaa Irukeneenu Enna Veruthuratha Dii Unaku Sandhosatha Vida Valiya than Adigama Kuduthuruken. Unaku Epoumee Happiness Mattumee Kudukanum nu Nenaikuren Mah Situvation ennaiya Apti Mathiruthu nan Panrathu Edhumee Ego valla Ilama Valiyalaaa Elathukum Ennaya Mannchurudiii Ammmuuuuu
+                </p>
+                <p>
+                  Nimathiyaa Sandhosamaa Epoumee irupom Diii Thangameee...Sirichutee Sandosamaaa Inum Koodi Varusam Valvom Dii Ammuuuuuuu Edhukum Feel Pannatha Diii.
+                </p>
+                <p className="font-bold text-[#9c284e]">
+                  Nan Irunthen..!! Iruken..!! Irupen..!! Dii Thangameeeee♾️
+                </p>
+                <p className="pt-1 text-center font-bold text-[#9c284e]">
+                  Once Again Wish you Most Most Happiest Bday dii Thangameee🦢🧿🌷
                 </p>
               </div>
             )}
