@@ -105,6 +105,9 @@ export default function SpinWheelOverlay({
             >
               <span className="relative z-10">LET&apos;S SPIN</span>
             </motion.button>
+            <p className="text-[10px] tracking-widest text-[#7c5264]/75 uppercase" style={{ fontFamily: '"Courier Prime", monospace' }}>
+              Modified
+            </p>
           </motion.div>
         )}
 
@@ -164,7 +167,7 @@ export default function SpinWheelOverlay({
                 className="mt-2 text-xs font-bold tracking-[0.26em] text-[#a53b60] uppercase"
                 style={{ fontFamily: '"Courier Prime", monospace' }}
               >
-                {currentWin.isKey ? 'JACKPOT! YOU FOUND IT!' : 'YOU WON!'}
+                {currentWin.isKey ? 'JACKPOT! YOU FOUND IT!' : 'OOPS! TRY AGAIN!'}
               </p>
 
               {/* Show animated emoji reward icon only (no memory images) */}
@@ -212,9 +215,12 @@ export default function SpinWheelOverlay({
                 className="pink-gloss-btn mt-2 px-8 py-3 text-sm sm:px-10 sm:py-3.5 sm:text-base"
               >
                 <span className="relative z-10">
-                  {currentWin.isKey ? 'UNLOCK THE DOOR 🔑' : currentWin.isExtraSpin ? 'SPIN AGAIN!' : 'COLLECT & SPIN AGAIN'}
+                  {currentWin.isKey ? 'UNLOCK THE DOOR 🔑' : 'TRY AGAIN!'}
                 </span>
               </motion.button>
+              <p className="pt-1 text-[10px] tracking-widest text-[#7c5c4a]/75 uppercase" style={{ fontFamily: '"Courier Prime", monospace' }}>
+                Modified
+              </p>
             </motion.article>
           </motion.div>
         )}

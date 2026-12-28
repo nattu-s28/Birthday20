@@ -2,7 +2,7 @@ export const LUXURY_GIFTS = [
   {
     id: 'metallic-silver',
     label: 'Metallic Silver',
-    message: 'Kiss on the Forehead and ask for Gift to Him',
+    message: 'Ask Him Gift - 1',
     color: '#d4dce4',
     metalness: 0.78,
     roughness: 0.24,
@@ -14,7 +14,7 @@ export const LUXURY_GIFTS = [
   {
     id: 'white',
     label: 'White',
-    message: 'Kiss on the head and ask for Gift to Him',
+    message: 'Ask Him Gift - 2',
     color: '#faf7f2',
     metalness: 0.08,
     roughness: 0.38,
@@ -26,7 +26,7 @@ export const LUXURY_GIFTS = [
   {
     id: 'roman-silver',
     label: 'Roman Silver',
-    message: 'Kiss on the Ears and ask for Gift to Him',
+    message: 'Ask Him Gift - 3',
     color: '#9aa2b0',
     metalness: 0.68,
     roughness: 0.3,
@@ -38,7 +38,7 @@ export const LUXURY_GIFTS = [
   {
     id: 'gold',
     label: 'Gold',
-    message: 'Kiss on the Center of the Chests and ask for Gift to Him',
+    message: 'Ask Him Gift - 4',
     color: '#e5bd59',
     metalness: 0.82,
     roughness: 0.22,

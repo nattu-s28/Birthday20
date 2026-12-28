@@ -124,6 +124,12 @@ export default function GiftScrollModal({ gift, onClose }) {
               >
                 “{gift.message}”
               </motion.p>
+              <p
+                className="relative z-10 mt-4 text-[10px] tracking-widest text-[#6d4822]/80 uppercase"
+                style={{ fontFamily: '"Courier Prime", "Courier New", monospace' }}
+              >
+                Modified
+              </p>
             </div>
 
             <ScrollRoller side="right" />

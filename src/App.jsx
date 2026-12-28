@@ -41,8 +41,8 @@ function SceneLoadingFallback() {
 import {
   buildDynamicReward,
   pickNextRewardIndex,
-  ROMANTIC_DARES,
   SPIN_WHEEL_REWARDS,
+  TRY_AGAIN_MESSAGES,
 } from './components/spin-wheel/spinWheelData'
 import { MEMORY_GALLERY } from './components/memory-gallery/memoryGalleryData'
 import { scrollState } from './lib/scrollState'
@@ -66,35 +66,26 @@ import {
 const DOOR_SESSION_KEY = 'birthday20_door_unlocked_v2'
 const FLOW_MODE_KEY = 'birthday20_flow_mode_v1'
 
-const isLipLockDare = (msg) => /lip lock/i.test(msg)
-
-function buildFiveBoxesRound(allowSpecial) {
-  // Separate the 2 Lip Lock dares so they follow the exact same unlock & probability rule as the Door Key
-  const regularPool = ROMANTIC_DARES.filter((d) => !isLipLockDare(d))
-  const lipLockPool = ROMANTIC_DARES.filter(isLipLockDare)
-  for (let i = regularPool.length - 1; i > 0; i--) {
+function buildFiveBoxesRound(allowKey) {
+  const pool = [...TRY_AGAIN_MESSAGES]
+  for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
-    const tmp = regularPool[i]
-    regularPool[i] = regularPool[j]
-    regularPool[j] = tmp
+    const tmp = pool[i]
+    pool[i] = pool[j]
+    pool[j] = tmp
   }
 
-  if (!allowSpecial) {
-    // Before unlock threshold (rounds 1..10-15): NO Door Key and NO Lip Locks
-    return Array.from({ length: 5 }, (_, i) => ({ isKey: false, message: regularPool[i] }))
+  if (!allowKey) {
+    // Before unlock threshold (rounds 1..10-15): all 5 boxes say Try Again
+    return Array.from({ length: 5 }, (_, i) => ({ isKey: false, message: pool[i % pool.length] }))
   }
 
-  // After unlock threshold: 1 box = Door Key (1/5), 1 box = Lip Lock (1/5), 3 boxes = regular dares
+  // After unlock threshold: 1 box = Door Key (1/5), 4 boxes = Try Again
   const keyIndex = Math.floor(Math.random() * 5)
-  let lipLockIndex = Math.floor(Math.random() * 4)
-  if (lipLockIndex >= keyIndex) lipLockIndex += 1
-  const chosenLipLock = lipLockPool[Math.floor(Math.random() * lipLockPool.length)]
-
-  let darePtr = 0
+  let ptr = 0
   return Array.from({ length: 5 }, (_, i) => {
     if (i === keyIndex) return { isKey: true, message: 'Key to the Door' }
-    if (i === lipLockIndex) return { isKey: false, message: chosenLipLock }
-    return { isKey: false, message: regularPool[darePtr++] }
+    return { isKey: false, message: pool[ptr++ % pool.length] }
   })
 }
 

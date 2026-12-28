@@ -150,36 +150,17 @@ export default function LoveLetterModal({ open, onClose }) {
               </form>
             ) : (
               <div
-                className="w-full space-y-4 text-left text-sm leading-relaxed text-[#46251d] sm:text-[15px]"
+                className="w-full space-y-4 py-4 text-center text-[#46251d]"
                 style={{ fontFamily: '"Courier Prime", "Courier New", monospace' }}
               >
-                <p>Wish you Many Most Happiest Birthdayy Thangameeee❤️</p>
-                <p>
-                  Un Pakkathula Onum Thriyatha Maari Okanthurukenee Nanthan Edha Eluthiruken Diii Enaku Paper Pena la Eluthanum nu Aasaithan Ana Unnala Adha Vituku Eduthutu Poga Mudiyatheee..Adhan Endha E-Letter. Amuuuuuuu Nan Epo Un Pakkathula Iruken Romba Nimathiyaaaa Iruken Eptiyeeee Enna Irukiii Pidichuteee Padi Mahhh
+                <p className="text-lg font-bold leading-relaxed sm:text-xl">
+                  Wish you Many More Happiest Birthday Mahhh
                 </p>
-                <p>
-                  Namma Life la Evolo Kastam Vanthuruchu nu Namaku Thrium Ini Vara Porathu Namaku Thriyathu Ellathaum Edheee Maari Kadanthu Varuvom Mahh....Unnala Adhu Seiya Mudiyala Edhu Mudiyalanu Feel Pannatha Diii.Ellamee Mudium Unnala Oru Nall. Paaru Nee Epo Evolo Risk Eduthu En Pakkathula Irukaa Thangameeeeee Endha Maari Life Long Irukanum Diii.....Unnoda Oru Oru Porantha Nallaium Edhee Maari Happiyaaa Nimathiyaa Kondadanum Diii Thangameeeeee.....Epo Un Pakkathula Iruka Maari Epoumee Irukanum Diii.
+                <p className="text-base font-bold text-[#9c284e] sm:text-lg">
+                  Stay Happpieee Forever
                 </p>
-                <p>
-                  Nan Kovathula Enanamooo Pesiren....Ila ila Valila Enanamoo Pesiren Ennala Adhuku kovam nu Per Kuduthuren Ennala Edaum Control Panna Mudiyala Dii Adhunallla Edhu Vara Kudutha Valikum Inimel Kuduka Pora Valikum Ennaya Mannichuru Diii...
-                </p>
-                <p>
-                  Romba Nimathiya Iruken Mah Epooo Aptiyaa Enna Paaru dii En Mogathula Evolo Happiness Irukunu Adhuku Kaaranam Nee Mattum than dii Ammmmmuuuu
-                </p>
-                <p>
-                  Vituku Thriyama Inaiku Veliya Vanthurukom Ana Nalaikee Elaarukum Thiruraa Maari Povom Mahh. Un Bayatha Thookii Oorama Vachurudii Thangamee Epo En Pakkathula Safe a Feel Panriyaa Ilaa Nan Unna Safe a Pathupen dii Endha Feel a Epoumee Marakatha Dii Namma Bayamee Ilama Epoumee Meet Pannalam Diii Ammmmuuuuuu..Sirichutu Sandhosama Irudiii.
-                </p>
-                <p>
-                  Epo En Tholla Sanchukoo Mahh...Mahh Endha Maari Vall Nall Muluka Unna Thanganum Mahh. Enaikummee Nan Unaku Evolo Baaramaaa Irukeneenu Enna Veruthuratha Dii Unaku Sandhosatha Vida Valiya than Adigama Kuduthuruken. Unaku Epoumee Happiness Mattumee Kudukanum nu Nenaikuren Mah Situvation ennaiya Apti Mathiruthu nan Panrathu Edhumee Ego valla Ilama Valiyalaaa Elathukum Ennaya Mannchurudiii Ammmuuuuu
-                </p>
-                <p>
-                  Nimathiyaa Sandhosamaa Epoumee irupom Diii Thangameee...Sirichutee Sandosamaaa Inum Koodi Varusam Valvom Dii Ammuuuuuuu Edhukum Feel Pannatha Diii.
-                </p>
-                <p className="font-bold text-[#9c284e]">
-                  Nan Irunthen..!! Iruken..!! Irupen..!! Dii Thangameeeee♾️
-                </p>
-                <p className="pt-1 text-center font-bold text-[#9c284e]">
-                  Once Again Wish you Most Most Happiest Bday dii Thangameee🦢🧿🌷
+                <p className="pt-4 text-[10px] tracking-widest text-[#7c5c4a]/80 uppercase">
+                  Modified
                 </p>
               </div>
             )}

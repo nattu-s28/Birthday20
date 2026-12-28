@@ -56,7 +56,7 @@ export default function MysteryGameOverlay({
             >
               <p className="font-bold">Heyyyy Thangameee! 🥹💗</p>
               <p>There are <strong>5 identical gift boxes</strong> in front of you — and only <strong>1 chance</strong> each round!</p>
-              <p>One box hides the <strong>Golden Key 🔑</strong> to unlock the door, and the other 4 hide sweet romantic dares!</p>
+              <p>One box hides the <strong>Golden Key 🔑</strong> to unlock the door, and the other 4 say <strong>Try Again</strong>!</p>
               <p className="font-bold text-[#9c2f55]">Pick wisely, my Pretty Girl!</p>
             </div>
             <motion.button
@@ -71,6 +71,9 @@ export default function MysteryGameOverlay({
             >
               <span className="relative z-10">LET&apos;S PLAY!</span>
             </motion.button>
+            <p className="text-[10px] tracking-widest text-[#7c5264]/75 uppercase" style={{ fontFamily: '"Courier Prime", monospace' }}>
+              Modified
+            </p>
           </motion.div>
         )}
 
@@ -151,7 +154,7 @@ export default function MysteryGameOverlay({
                   {pickedResult.message}
                 </p>
                 <p className="text-xs text-[#6e3449]" style={{ fontFamily: '"Courier Prime", monospace' }}>
-                  Finish this sweet dare, then shuffle &amp; try again to find the Key!
+                  Shuffle the boxes and try again to find the Key!
                 </p>
                 <motion.button
                   type="button"
@@ -165,6 +168,9 @@ export default function MysteryGameOverlay({
                 >
                   <span className="relative z-10">Try Again (Shuffle Boxes)</span>
                 </motion.button>
+                <p className="text-[10px] tracking-widest text-[#7c5264]/75 uppercase" style={{ fontFamily: '"Courier Prime", monospace' }}>
+                  Modified
+                </p>
               </>
             )}
           </motion.div>
